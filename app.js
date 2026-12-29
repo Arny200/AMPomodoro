@@ -5,9 +5,9 @@
 };
 
 const MODE_LABELS = {
-  focus: { eyebrow: "FOCUS INTERVAL", title: "Focus" },
-  shortBreak: { eyebrow: "SHORT RECOVERY", title: "Short Break" },
-  longBreak: { eyebrow: "LONG RECOVERY", title: "Long Break" },
+  focus: "FOCUS",
+  shortBreak: "SHORT BREAK",
+  longBreak: "LONG BREAK",
 };
 
 let currentMode = "focus";
@@ -15,18 +15,23 @@ let remainingSeconds = DURATIONS[currentMode];
 let isRunning = false;
 let completedPomodoros = 0;
 let soundEnabled = true;
+let drawerOpen = false;
 let intervalId = null;
 
+const appShell = document.querySelector(".app-shell");
+const drawerToggleBtn = document.getElementById("drawerToggleBtn");
+const drawerBackdrop = document.getElementById("drawerBackdrop");
+const detailsDrawer = document.getElementById("detailsDrawer");
+const logoHint = document.getElementById("logoHint");
+const timerTapArea = document.getElementById("timerTapArea");
 const timerDisplay = document.getElementById("timerDisplay");
 const progressFill = document.getElementById("progressFill");
+const statusLabel = document.getElementById("statusLabel");
 const startPauseBtn = document.getElementById("startPauseBtn");
 const resetBtn = document.getElementById("resetBtn");
 const skipBtn = document.getElementById("skipBtn");
-const modeEyebrow = document.getElementById("modeEyebrow");
-const sessionBadge = document.getElementById("sessionBadge");
 const completedCount = document.getElementById("completedCount");
 const soundToggleBtn = document.getElementById("soundToggleBtn");
-const statusDot = document.getElementById("statusDot");
 const clockReadout = document.getElementById("clockReadout");
 const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
 
@@ -57,23 +62,31 @@ function playChime() {
     osc.start();
     osc.stop(ctx.currentTime + 0.45);
   } catch {
-    // Ignore audio errors if blocked by browser autoplay rules
+    // Ignore audio errors if blocked by browser
   }
+}
+
+function setDrawer(open) {
+  drawerOpen = open;
+  appShell.classList.toggle("drawer-open", drawerOpen);
+  drawerToggleBtn.setAttribute("aria-expanded", String(drawerOpen));
+  detailsDrawer.setAttribute("aria-hidden", String(!drawerOpen));
+  drawerBackdrop.setAttribute("aria-hidden", String(!drawerOpen));
+  logoHint.textContent = drawerOpen ? "TAP TO CLOSE" : "TAP FOR DETAILS";
 }
 
 function render() {
   const total = DURATIONS[currentMode];
   const formatted = formatSeconds(remainingSeconds);
   timerDisplay.textContent = formatted;
-  document.title = `${formatted} — ${MODE_LABELS[currentMode].title} | AMPomodoro`;
+  document.title = `${formatted} — ${MODE_LABELS[currentMode]} | AMPomodoro`;
 
   const pct = Math.max(0, Math.min(100, (remainingSeconds / total) * 100));
   progressFill.style.width = `${pct}%`;
 
-  modeEyebrow.textContent = MODE_LABELS[currentMode].eyebrow;
-  sessionBadge.textContent = isRunning ? "ACTIVE" : "STANDBY";
+  appShell.classList.toggle("is-running", isRunning);
+  statusLabel.textContent = isRunning ? MODE_LABELS[currentMode] : "STANDBY";
   startPauseBtn.textContent = isRunning ? "Pause" : "Start";
-  statusDot.classList.toggle("is-running", isRunning);
   completedCount.textContent = String(completedPomodoros);
 
   modeButtons.forEach((btn) => {
@@ -120,6 +133,11 @@ function startTimer() {
   }, 1000);
 }
 
+function toggleTimer() {
+  if (isRunning) pauseTimer();
+  else startTimer();
+}
+
 function setMode(mode) {
   pauseTimer();
   currentMode = mode;
@@ -127,10 +145,11 @@ function setMode(mode) {
   render();
 }
 
-startPauseBtn.addEventListener("click", () => {
-  if (isRunning) pauseTimer();
-  else startTimer();
-});
+drawerToggleBtn.addEventListener("click", () => setDrawer(!drawerOpen));
+drawerBackdrop.addEventListener("click", () => setDrawer(false));
+
+timerTapArea.addEventListener("click", toggleTimer);
+startPauseBtn.addEventListener("click", toggleTimer);
 
 resetBtn.addEventListener("click", () => {
   pauseTimer();
@@ -148,6 +167,15 @@ soundToggleBtn.addEventListener("click", () => {
   soundEnabled = !soundEnabled;
   soundToggleBtn.textContent = soundEnabled ? "Enabled" : "Muted";
   soundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.code === "Escape" && drawerOpen) {
+    setDrawer(false);
+  } else if (event.code === "Space" && document.activeElement.tagName !== "SELECT") {
+    event.preventDefault();
+    toggleTimer();
+  }
 });
 
 updateClock();
