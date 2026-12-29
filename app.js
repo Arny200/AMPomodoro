@@ -19,6 +19,7 @@ const SLOT_RANGES = [
 
 const DAYS_TO_SHOW = 21;
 const STORAGE_KEY = "ampomodoro_session_matrix_v1";
+const THEME_KEY = "ampomodoro_theme_v1";
 
 let currentMode = "focus";
 let remainingSeconds = DURATIONS[currentMode];
@@ -34,7 +35,6 @@ const appShell = document.querySelector(".app-shell");
 const drawerToggleBtn = document.getElementById("drawerToggleBtn");
 const drawerBackdrop = document.getElementById("drawerBackdrop");
 const detailsDrawer = document.getElementById("detailsDrawer");
-const logoHint = document.getElementById("logoHint");
 const timerTapArea = document.getElementById("timerTapArea");
 const timerDisplay = document.getElementById("timerDisplay");
 const progressFill = document.getElementById("progressFill");
@@ -55,6 +55,34 @@ const themeDropdownBtn = document.getElementById("themeDropdownBtn");
 const themeDropdownMenu = document.getElementById("themeDropdownMenu");
 const themeDropdownValue = document.getElementById("themeDropdownValue");
 const themeOptions = Array.from(themeDropdownMenu.querySelectorAll(".dropdown-option"));
+
+function applyTheme(themeValue) {
+  const valid = themeOptions.some((o) => o.dataset.value === themeValue) ? themeValue : "amoled";
+  document.documentElement.setAttribute("data-theme", valid);
+  themeOptions.forEach((item) => {
+    const selected = item.dataset.value === valid;
+    item.classList.toggle("is-selected", selected);
+    item.setAttribute("aria-selected", String(selected));
+    const mark = item.querySelector(".option-mark");
+    if (mark) mark.textContent = selected ? "ACTIVE" : "";
+    if (selected) {
+      themeDropdownValue.textContent = item.firstElementChild.textContent;
+    }
+  });
+  try {
+    localStorage.setItem(THEME_KEY, valid);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function loadTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) || "amoled";
+  } catch {
+    return "amoled";
+  }
+}
 
 function loadHistory() {
   try {
@@ -294,14 +322,7 @@ themeDropdownBtn.addEventListener("click", (event) => {
 
 themeOptions.forEach((opt) => {
   opt.addEventListener("click", () => {
-    const val = opt.dataset.value;
-    document.documentElement.setAttribute("data-theme", val);
-    themeDropdownValue.textContent = opt.firstElementChild.textContent;
-    themeOptions.forEach((item) => {
-      const selected = item === opt;
-      item.classList.toggle("is-selected", selected);
-      item.setAttribute("aria-selected", String(selected));
-    });
+    applyTheme(opt.dataset.value);
     setDropdown(false);
   });
 });
@@ -353,6 +374,7 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+applyTheme(loadTheme());
 updateClock();
 setInterval(updateClock, 1000);
 renderHabitMatrix();

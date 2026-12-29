@@ -12,6 +12,14 @@
 </head>
 <body>
   <div class="app-shell">
+    <!-- Subtle ambient background layer (active on Mystical theme) -->
+    <div class="theme-ambient" aria-hidden="true">
+      <span class="orb orb-cyan"></span>
+      <span class="orb orb-violet"></span>
+      <span class="orb orb-teal"></span>
+      <span class="spores"></span>
+    </div>
+
     <!-- Top-middle interactive logo trigger (single tap: menu, double tap: fullscreen) -->
     <header class="topbar">
       <button
@@ -47,7 +55,7 @@
       </div>
     </main>
 
-    <!-- Frameless AMOLED menu overlay -->
+    <!-- Frameless menu overlay -->
     <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
 
     <aside class="details-drawer" id="detailsDrawer" aria-hidden="true">
@@ -84,7 +92,7 @@
           <button class="display-btn" id="skipBtn">SKIP</button>
         </div>
 
-        <!-- Black & white habit-style session matrix -->
+        <!-- Habit-style session matrix -->
         <section class="habit-section" aria-label="Session history matrix">
           <div class="habit-header">
             <div>
@@ -149,6 +157,10 @@
                 <li class="dropdown-option is-selected" role="option" aria-selected="true" data-value="amoled">
                   <span>AMOLED</span>
                   <span class="option-mark">ACTIVE</span>
+                </li>
+                <li class="dropdown-option" role="option" aria-selected="false" data-value="mystical">
+                  <span>MYSTICAL</span>
+                  <span class="option-mark"></span>
                 </li>
               </ul>
             </div>
