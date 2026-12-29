@@ -22,6 +22,8 @@ const STORAGE_KEY = "ampomodoro_session_matrix_v2";
 const THEME_KEY = "ampomodoro_theme_v1";
 const TIMES_KEY = "ampomodoro_custom_times_v1";
 const LOFI_KEY = "ampomodoro_lofi_music_v1";
+const TELEMETRY_KEY = "ampomodoro_local_telemetry_v1";
+const ADMIN_PASSKEY = "AMPomodoro200-Arny200";
 
 let customTimes = loadCustomTimes();
 
@@ -45,14 +47,20 @@ let completedPomodoros = 0;
 let soundEnabled = true;
 let lofiMusicEnabled = loadLofiSetting(); // Off by default on first visit
 let drawerOpen = false;
+let adminAuthOpen = false;
+let adminUnlocked = false;
 let intervalId = null;
 let logoTapTimer = null;
+let logoHoldTimer = null;
+let logoHoldTriggered = false;
 let holdTimeoutId = null;
 let holdTriggered = false;
+let durationAnimId = null;
 let sessionHistory = loadHistory();
+let telemetry = initTelemetry();
 let sceneAnimId = null;
 
-// Lofi hip-hop Web Audio engine
+// Clean lofi hip-hop Web Audio engine (low-scratch / warm pad & soft groove)
 let lofiCtx = null;
 let lofiMasterGain = null;
 let lofiFilter = null;
@@ -86,6 +94,19 @@ const habitReadout = document.getElementById("habitReadout");
 const clockReadout = document.getElementById("clockReadout");
 const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
 
+const adminAuthModal = document.getElementById("adminAuthModal");
+const adminAuthForm = document.getElementById("adminAuthForm");
+const adminPasswordInput = document.getElementById("adminPasswordInput");
+const adminAuthError = document.getElementById("adminAuthError");
+const closeAdminAuthBtn = document.getElementById("closeAdminAuthBtn");
+const adminDashboard = document.getElementById("adminDashboard");
+const refreshAdminBtn = document.getElementById("refreshAdminBtn");
+const lockAdminBtn = document.getElementById("lockAdminBtn");
+const adminTrafficMetrics = document.getElementById("adminTrafficMetrics");
+const adminClientMetrics = document.getElementById("adminClientMetrics");
+const adminStorageMetrics = document.getElementById("adminStorageMetrics");
+const adminEventLog = document.getElementById("adminEventLog");
+
 const themeDropdown = document.getElementById("themeDropdown");
 const themeDropdownBtn = document.getElementById("themeDropdownBtn");
 const themeDropdownMenu = document.getElementById("themeDropdownMenu");
@@ -95,6 +116,162 @@ const themeOptions = Array.from(themeDropdownMenu.querySelectorAll(".dropdown-op
 const spaceCanvas = document.getElementById("spaceCanvas");
 const f1Canvas = document.getElementById("f1Canvas");
 const aviationCanvas = document.getElementById("aviationCanvas");
+
+function initTelemetry() {
+  const nowIso = new Date().toISOString();
+  let data = {
+    totalVisits: 0,
+    firstVisit: nowIso,
+    lastVisit: nowIso,
+    initialReferrer: document.referrer || "Direct / None",
+    events: [],
+  };
+  try {
+    const raw = localStorage.getItem(TELEMETRY_KEY);
+    if (raw) {
+      data = { ...data, ...JSON.parse(raw) };
+    }
+  } catch {
+    // Ignore storage parse error
+  }
+  data.totalVisits = (Number(data.totalVisits) || 0) + 1;
+  data.lastVisit = nowIso;
+  if (!data.firstVisit) data.firstVisit = nowIso;
+  if (!Array.isArray(data.events)) data.events = [];
+  data.events.unshift(`${new Date().toLocaleTimeString()} · Page visit #${data.totalVisits}`);
+  data.events = data.events.slice(0, 35);
+  try {
+    localStorage.setItem(TELEMETRY_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage error
+  }
+  return data;
+}
+
+function recordTelemetryEvent(label) {
+  const entry = `${new Date().toLocaleTimeString()} · ${label}`;
+  telemetry.events = [entry, ...(telemetry.events || [])].slice(0, 35);
+  telemetry.lastVisit = new Date().toISOString();
+  try {
+    localStorage.setItem(TELEMETRY_KEY, JSON.stringify(telemetry));
+  } catch {
+    // Ignore storage error
+  }
+  if (adminUnlocked && appShell.classList.contains("admin-dash-open")) {
+    renderAdminDashboard();
+  }
+}
+
+function getStorageUsageKb() {
+  let bytes = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      const v = k ? localStorage.getItem(k) : "";
+      bytes += ((k ? k.length : 0) + (v ? v.length : 0)) * 2;
+    }
+  } catch {
+    return "N/A";
+  }
+  return `${(bytes / 1024).toFixed(2)} KB`;
+}
+
+function renderKvRows(container, rows) {
+  container.innerHTML = rows
+    .map(
+      ([k, v]) =>
+        `<div class="admin-kv"><span class="admin-k">${k}</span><span class="admin-v">${v}</span></div>`
+    )
+    .join("");
+}
+
+function renderAdminDashboard() {
+  const activeTheme = document.documentElement.getAttribute("data-theme") || DEFAULT_THEME;
+  renderKvRows(adminTrafficMetrics, [
+    ["LOCAL VISITS", String(telemetry.totalVisits)],
+    ["FIRST VISIT", new Date(telemetry.firstVisit).toLocaleString()],
+    ["LAST VISIT", new Date(telemetry.lastVisit).toLocaleString()],
+    ["REFERRER", telemetry.initialReferrer || "Direct / None"],
+    ["ORIGIN", window.location.origin || "local"],
+    ["PATHNAME", window.location.pathname || "/"],
+  ]);
+
+  renderKvRows(adminClientMetrics, [
+    ["LANGUAGE", navigator.language || "unknown"],
+    ["PLATFORM", navigator.platform || "unknown"],
+    ["ONLINE STATUS", navigator.onLine ? "ONLINE" : "OFFLINE"],
+    ["VIEWPORT", `${window.innerWidth} × ${window.innerHeight}`],
+    ["SCREEN", `${window.screen.width} × ${window.screen.height}`],
+    ["PIXEL RATIO", String(window.devicePixelRatio || 1)],
+    ["USER AGENT", navigator.userAgent || "unknown"],
+  ]);
+
+  renderKvRows(adminStorageMetrics, [
+    ["ACTIVE THEME", activeTheme.toUpperCase()],
+    ["SESSION VIEW", displayView.toUpperCase()],
+    ["POMODORO MODE", currentMode.toUpperCase()],
+    ["CUSTOM WORK / BREAK", `${customTimes.workMin}m / ${customTimes.breakMin}m`],
+    ["COMPLETED FOCUS", String(completedPomodoros)],
+    ["LOFI AUDIO", lofiMusicEnabled ? "ON" : "OFF"],
+    ["LOCALSTORAGE SIZE", getStorageUsageKb()],
+  ]);
+
+  adminEventLog.innerHTML = (telemetry.events || [])
+    .map((ev) => `<div class="admin-event-item">${ev}</div>`)
+    .join("");
+}
+
+function openAdminAuth() {
+  setDrawer(false);
+  adminAuthOpen = true;
+  adminAuthError.textContent = "";
+  adminPasswordInput.value = "";
+  appShell.classList.add("admin-auth-open");
+  appShell.classList.remove("admin-dash-open");
+  adminAuthModal.setAttribute("aria-hidden", "false");
+  setTimeout(() => adminPasswordInput.focus(), 60);
+}
+
+function closeAdminOverlays() {
+  adminAuthOpen = false;
+  appShell.classList.remove("admin-auth-open", "admin-dash-open");
+  adminAuthModal.setAttribute("aria-hidden", "true");
+  adminDashboard.setAttribute("aria-hidden", "true");
+}
+
+function openAdminDashboard() {
+  adminAuthOpen = false;
+  adminUnlocked = true;
+  appShell.classList.remove("admin-auth-open");
+  appShell.classList.add("admin-dash-open");
+  adminAuthModal.setAttribute("aria-hidden", "true");
+  adminDashboard.setAttribute("aria-hidden", "false");
+  renderAdminDashboard();
+  recordTelemetryEvent("Admin dashboard unlocked");
+}
+
+adminAuthForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (adminPasswordInput.value === ADMIN_PASSKEY) {
+    adminAuthError.textContent = "";
+    openAdminDashboard();
+  } else {
+    adminAuthError.textContent = "INVALID PASSKEY";
+  }
+});
+
+closeAdminAuthBtn.addEventListener("click", () => {
+  closeAdminOverlays();
+});
+
+refreshAdminBtn.addEventListener("click", () => {
+  renderAdminDashboard();
+});
+
+lockAdminBtn.addEventListener("click", () => {
+  adminUnlocked = false;
+  closeAdminOverlays();
+});
 
 const spaceState = {
   stars: Array.from({ length: 150 }, (_, i) => ({
@@ -272,82 +449,76 @@ function animateThemeScene(t) {
   sceneAnimId = requestAnimationFrame(animateThemeScene);
 }
 
-/* Relaxing theme-tailored Lofi Hip-Hop synthesizer */
+/* Smooth, low-scratch theme-tailored Lofi Hip-Hop synthesizer */
 const LOFI_THEMES = {
-  // Pure midnight monochrome Rhodes & dusty boom-bap
   amoled: {
-    stepMs: 390,
-    filterHz: 950,
+    stepMs: 400,
+    filterHz: 780,
     chords: [
-      [130.81, 155.56, 196.0, 233.08], // Cm7
-      [174.61, 207.65, 261.63, 311.13], // Fm7
-      [103.83, 130.81, 155.56, 196.0],  // Abmaj7
-      [116.54, 146.83, 174.61, 220.0],  // Bb7sus4
+      [130.81, 155.56, 196.0, 233.08],
+      [174.61, 207.65, 261.63, 311.13],
+      [103.83, 130.81, 155.56, 196.0],
+      [116.54, 146.83, 174.61, 220.0],
     ],
     bass: [65.41, 87.31, 51.91, 58.27],
     leadNotes: [392.0, 466.16, 523.25, 392.0, 311.13],
   },
-  // Dreamy late-night neon chillhop
   ambience: {
-    stepMs: 380,
-    filterHz: 1180,
+    stepMs: 390,
+    filterHz: 940,
     chords: [
-      [146.83, 174.61, 220.0, 261.63], // Dm7
-      [110.0, 130.81, 164.81, 196.0],  // Am7
-      [130.81, 164.81, 196.0, 246.94], // Cmaj7
-      [98.0, 123.47, 146.83, 174.61],  // G7
+      [146.83, 174.61, 220.0, 261.63],
+      [110.0, 130.81, 164.81, 196.0],
+      [130.81, 164.81, 196.0, 246.94],
+      [98.0, 123.47, 146.83, 174.61],
     ],
     bass: [73.42, 55.0, 65.41, 49.0],
     leadNotes: [440.0, 523.25, 587.33, 493.88, 392.0],
   },
-  // Enchanted forest kalimba/Rhodes lofi
   mystical: {
-    stepMs: 400,
-    filterHz: 1100,
+    stepMs: 410,
+    filterHz: 880,
     chords: [
-      [164.81, 196.0, 246.94, 293.66], // Em7
-      [110.0, 130.81, 164.81, 220.0],  // Am9
-      [130.81, 164.81, 196.0, 246.94], // Cmaj7
-      [123.47, 146.83, 185.0, 220.0],  // Bm7
+      [164.81, 196.0, 246.94, 293.66],
+      [110.0, 130.81, 164.81, 220.0],
+      [130.81, 164.81, 196.0, 246.94],
+      [123.47, 146.83, 185.0, 220.0],
     ],
     bass: [82.41, 55.0, 65.41, 61.74],
     leadNotes: [493.88, 587.33, 659.25, 523.25, 392.0],
   },
-  // Warm analog solar-drift lofi
   space: {
-    stepMs: 410,
-    filterHz: 980,
+    stepMs: 420,
+    filterHz: 820,
     chords: [
-      [110.0, 138.59, 164.81, 207.65], // Amaj7
-      [146.83, 185.0, 220.0, 277.18],  // Dmaj7
-      [123.47, 155.56, 185.0, 233.08], // B7sus4
-      [164.81, 207.65, 246.94, 311.13], // E6
+      [110.0, 138.59, 164.81, 207.65],
+      [146.83, 185.0, 220.0, 277.18],
+      [123.47, 155.56, 185.0, 233.08],
+      [164.81, 207.65, 246.94, 311.13],
     ],
     bass: [55.0, 73.42, 61.74, 82.41],
     leadNotes: [415.3, 493.88, 554.37, 440.0, 369.99],
   },
-  // Smooth pit-lane night-drive lofi groove
   formula1: {
-    stepMs: 345,
-    filterHz: 1050,
+    stepMs: 355,
+    filterHz: 860,
     chords: [
-      [116.54, 146.83, 174.61, 220.0], // Bbmaj7
-      [87.31, 103.83, 130.81, 155.56], // Fm7
-      [103.83, 130.81, 155.56, 196.0], // Abmaj7
-      [98.0, 116.54, 146.83, 174.61],  // Gm7
+      [116.54, 146.83, 174.61, 220.0],
+      [87.31, 103.83, 130.81, 155.56],
+      [103.83, 130.81, 155.56, 196.0],
+      [98.0, 116.54, 146.83, 174.61],
     ],
     bass: [58.27, 43.65, 51.91, 49.0],
     leadNotes: [349.23, 440.0, 466.16, 392.0, 311.13],
   },
-  // High-altitude cruising lofi
   aviation: {
-    stepMs: 375,
-    filterHz: 1240,
+    stepMs: 385,
+    filterHz: 980,
     chords: [
-      [138.59, 164.81, 207.65, 246.94], // C#m7
-      [185.0, 220.0, 277.18, 329.63],   // F#m7
-      [123.47, 155.56, 185.0, 233.08],  // Bmaj7
-      [164.81, 207.65, 246.94, 311.13], // Emaj7
+      [138.59, 164.81, 207.65, 246.94],
+      [185.0, 220.0, 277.18, 329.63],
+      [123.47, 155.56, 185.0, 233.08],
+      [164.81, 207.65, 246.94, 311.13],
     ],
     bass: [69.3, 92.5, 61.74, 82.41],
     leadNotes: [415.3, 493.88, 622.25, 554.37, 440.0],
@@ -368,74 +539,37 @@ function stopLofiMusic() {
   activeLofiNodes = [];
 }
 
-function triggerLofiKick(ctx, dest, time) {
+function triggerSoftKick(ctx, dest, time) {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = "sine";
-  osc.frequency.setValueAtTime(118, time);
-  osc.frequency.exponentialRampToValueAtTime(38, time + 0.14);
+  osc.frequency.setValueAtTime(95, time);
+  osc.frequency.exponentialRampToValueAtTime(42, time + 0.16);
 
   gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.linearRampToValueAtTime(0.24, time + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
+  gain.gain.linearRampToValueAtTime(0.16, time + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.25);
 
   osc.connect(gain);
   gain.connect(dest);
   osc.start(time);
-  osc.stop(time + 0.24);
+  osc.stop(time + 0.26);
 }
 
-function triggerLofiSnare(ctx, dest, time) {
-  const bufferSize = Math.floor(ctx.sampleRate * 0.12);
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i += 1) {
-    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
-  }
-
-  const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-
-  const filter = ctx.createBiquadFilter();
-  filter.type = "bandpass";
-  filter.frequency.setValueAtTime(1350, time);
-  filter.Q.setValueAtTime(0.9, time);
-
+function triggerSoftPulse(ctx, dest, time, freq = 220) {
+  const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.065, time);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.11);
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, time);
 
-  noise.connect(filter);
-  filter.connect(gain);
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(0.024, time + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
+
+  osc.connect(gain);
   gain.connect(dest);
-  noise.start(time);
-  noise.stop(time + 0.12);
-}
-
-function triggerLofiHat(ctx, dest, time, accent = false) {
-  const bufferSize = Math.floor(ctx.sampleRate * 0.045);
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i += 1) {
-    data[i] = Math.random() * 2 - 1;
-  }
-
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-
-  const hp = ctx.createBiquadFilter();
-  hp.type = "highpass";
-  hp.frequency.setValueAtTime(6200, time);
-
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(accent ? 0.032 : 0.016, time);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.04);
-
-  src.connect(hp);
-  hp.connect(gain);
-  gain.connect(dest);
-  src.start(time);
-  src.stop(time + 0.045);
+  osc.start(time);
+  osc.stop(time + 0.15);
 }
 
 function triggerRhodesChord(ctx, dest, time, freqs, durationSec) {
@@ -448,11 +582,11 @@ function triggerRhodesChord(ctx, dest, time, freqs, durationSec) {
     sub.type = "triangle";
     osc.frequency.setValueAtTime(freq, time);
     sub.frequency.setValueAtTime(freq, time);
-    osc.detune.setValueAtTime((idx - 1.5) * 5 + (Math.random() * 4 - 2), time);
+    osc.detune.setValueAtTime((idx - 1.5) * 3.5, time);
 
     const peak = 0.045 / freqs.length;
     gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(peak, time + 0.04);
+    gain.gain.linearRampToValueAtTime(peak, time + 0.06);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + durationSec);
 
     osc.connect(gain);
@@ -461,25 +595,25 @@ function triggerRhodesChord(ctx, dest, time, freqs, durationSec) {
 
     osc.start(time);
     sub.start(time);
-    osc.stop(time + durationSec + 0.02);
-    sub.stop(time + durationSec + 0.02);
+    osc.stop(time + durationSec + 0.03);
+    sub.stop(time + durationSec + 0.03);
   });
 }
 
 function triggerLofiMelodyNote(ctx, dest, time, freq, durationSec) {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = "triangle";
+  osc.type = "sine";
   osc.frequency.setValueAtTime(freq, time);
 
   gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.linearRampToValueAtTime(0.028, time + 0.025);
+  gain.gain.linearRampToValueAtTime(0.026, time + 0.035);
   gain.gain.exponentialRampToValueAtTime(0.0001, time + durationSec);
 
   osc.connect(gain);
   gain.connect(dest);
   osc.start(time);
-  osc.stop(time + durationSec + 0.02);
+  osc.stop(time + durationSec + 0.03);
 }
 
 function startLofiMusic(themeName) {
@@ -498,35 +632,18 @@ function startLofiMusic(themeName) {
 
     const master = lofiCtx.createGain();
     master.gain.setValueAtTime(0.0001, now);
-    master.gain.linearRampToValueAtTime(0.68, now + 0.6);
+    master.gain.linearRampToValueAtTime(0.65, now + 0.6);
 
     const lp = lofiCtx.createBiquadFilter();
     lp.type = "lowpass";
     lp.frequency.setValueAtTime(cfg.filterHz, now);
-    lp.Q.setValueAtTime(0.8, now);
+    lp.Q.setValueAtTime(0.65, now);
 
     lp.connect(master);
     master.connect(lofiCtx.destination);
     lofiMasterGain = master;
     lofiFilter = lp;
     activeLofiNodes.push(master, lp);
-
-    // Subtle vinyl crackle bed
-    const crackleLen = lofiCtx.sampleRate * 2;
-    const crackleBuf = lofiCtx.createBuffer(1, crackleLen, lofiCtx.sampleRate);
-    const cData = crackleBuf.getChannelData(0);
-    for (let i = 0; i < crackleLen; i += 1) {
-      cData[i] = Math.random() > 0.996 ? (Math.random() * 2 - 1) * 0.25 : 0;
-    }
-    const crackleSrc = lofiCtx.createBufferSource();
-    crackleSrc.buffer = crackleBuf;
-    crackleSrc.loop = true;
-    const crackleGain = lofiCtx.createGain();
-    crackleGain.gain.setValueAtTime(0.04, now);
-    crackleSrc.connect(crackleGain);
-    crackleGain.connect(master);
-    crackleSrc.start(now);
-    activeLofiNodes.push(crackleSrc, crackleGain);
 
     lofiStep = 0;
     const stepSec = cfg.stepMs / 1000;
@@ -537,30 +654,24 @@ function startLofiMusic(themeName) {
       const bar = Math.floor(lofiStep / 8) % cfg.chords.length;
       const beatInBar = lofiStep % 8;
 
-      // Chord at start of each 8-step bar
       if (beatInBar === 0) {
-        triggerRhodesChord(lofiCtx, lofiFilter, tNow, cfg.chords[bar], stepSec * 7.6);
-        triggerLofiMelodyNote(lofiCtx, lofiFilter, tNow + stepSec * 0.25, cfg.bass[bar], stepSec * 3.5);
+        triggerRhodesChord(lofiCtx, lofiFilter, tNow, cfg.chords[bar], stepSec * 7.8);
+        triggerLofiMelodyNote(lofiCtx, lofiFilter, tNow + stepSec * 0.2, cfg.bass[bar], stepSec * 3.6);
       } else if (beatInBar === 5) {
         triggerLofiMelodyNote(lofiCtx, lofiFilter, tNow, cfg.bass[bar] * 1.5, stepSec * 2.2);
       }
 
-      // Boom-bap kick & snare pattern with subtle swing
-      const swingOffset = beatInBar % 2 === 1 ? stepSec * 0.12 : 0;
-      if (beatInBar === 0 || beatInBar === 3 || beatInBar === 6) {
-        triggerLofiKick(lofiCtx, lofiFilter, tNow + swingOffset);
+      if (beatInBar === 0 || beatInBar === 4) {
+        triggerSoftKick(lofiCtx, lofiFilter, tNow);
       }
+
       if (beatInBar === 2 || beatInBar === 6) {
-        triggerLofiSnare(lofiCtx, lofiFilter, tNow + swingOffset);
+        triggerSoftPulse(lofiCtx, lofiFilter, tNow, cfg.chords[bar][1]);
       }
 
-      // Soft hi-hat
-      triggerLofiHat(lofiCtx, lofiFilter, tNow + swingOffset, beatInBar % 2 === 0);
-
-      // Gentle lofi topline note on select steps
       if (beatInBar === 1 || beatInBar === 4 || beatInBar === 7) {
         const note = cfg.leadNotes[(lofiStep + bar) % cfg.leadNotes.length];
-        triggerLofiMelodyNote(lofiCtx, lofiFilter, tNow + swingOffset, note, stepSec * 1.6);
+        triggerLofiMelodyNote(lofiCtx, lofiFilter, tNow, note, stepSec * 1.7);
       }
 
       lofiStep += 1;
@@ -586,6 +697,7 @@ function toggleLofiMusic() {
     // Ignore storage errors
   }
   updateLofiButtonUI();
+  recordTelemetryEvent(`Lofi music ${lofiMusicEnabled ? "enabled" : "disabled"}`);
   if (lofiMusicEnabled) {
     startLofiMusic(document.documentElement.getAttribute("data-theme") || DEFAULT_THEME);
   } else {
@@ -696,6 +808,7 @@ function recordCompletedFocus(dateObj = new Date()) {
   sessionHistory[key][slot] = (sessionHistory[key][slot] || 0) + 1;
   saveHistory();
   renderHabitMatrix();
+  recordTelemetryEvent(`Focus session completed (${completedPomodoros})`);
 }
 
 function getIntensityLevel(count) {
@@ -782,6 +895,9 @@ function playChime() {
 }
 
 function setDrawer(open) {
+  if (open) {
+    closeAdminOverlays();
+  }
   drawerOpen = open;
   appShell.classList.toggle("drawer-open", drawerOpen);
   drawerToggleBtn.setAttribute("aria-expanded", String(drawerOpen));
@@ -948,6 +1064,33 @@ function setMode(mode) {
   render();
 }
 
+function animateDurationChange(targetSeconds) {
+  cancelAnimationFrame(durationAnimId);
+  const startVal = remainingSeconds;
+  const delta = targetSeconds - startVal;
+  if (delta === 0) {
+    render();
+    return;
+  }
+  const durationMs = 260;
+  const startTime = performance.now();
+
+  const step = (now) => {
+    const t = Math.min(1, (now - startTime) / durationMs);
+    const eased = 1 - Math.pow(1 - t, 3);
+    remainingSeconds = Math.round(startVal + delta * eased);
+    render();
+    if (t < 1) {
+      durationAnimId = requestAnimationFrame(step);
+    } else {
+      remainingSeconds = targetSeconds;
+      render();
+    }
+  };
+
+  durationAnimId = requestAnimationFrame(step);
+}
+
 function applyCustomTimeChanges() {
   const wVal = Math.max(1, Math.min(180, parseInt(workMinutesInput.value, 10) || 25));
   const bVal = Math.max(1, Math.min(90, parseInt(breakMinutesInput.value, 10) || 5));
@@ -957,8 +1100,9 @@ function applyCustomTimeChanges() {
 
   pauseActiveLoop();
   displayView = "timer";
-  remainingSeconds = getDurations()[currentMode];
-  render();
+  const targetSec = getDurations()[currentMode];
+  animateDurationChange(targetSec);
+  recordTelemetryEvent(`Updated durations: work ${wVal}m, break ${bVal}m`);
 }
 
 function stepWorkMinutes(delta) {
@@ -1044,7 +1188,38 @@ timerTapArea.addEventListener("dblclick", (event) => {
   }
 });
 
+// Logo 5-second hold opens Admin Password Gate; single tap toggles drawer; double tap toggles fullscreen
+drawerToggleBtn.addEventListener("pointerdown", () => {
+  logoHoldTriggered = false;
+  clearTimeout(logoHoldTimer);
+  logoHoldTimer = setTimeout(() => {
+    logoHoldTriggered = true;
+    clearTimeout(logoTapTimer);
+    logoTapTimer = null;
+    openAdminAuth();
+  }, 5000);
+});
+
+drawerToggleBtn.addEventListener("pointerup", () => {
+  clearTimeout(logoHoldTimer);
+  logoHoldTimer = null;
+});
+
+drawerToggleBtn.addEventListener("pointerleave", () => {
+  clearTimeout(logoHoldTimer);
+  logoHoldTimer = null;
+});
+
+drawerToggleBtn.addEventListener("pointercancel", () => {
+  clearTimeout(logoHoldTimer);
+  logoHoldTimer = null;
+});
+
 drawerToggleBtn.addEventListener("click", () => {
+  if (logoHoldTriggered) {
+    logoHoldTriggered = false;
+    return;
+  }
   clearTimeout(logoTapTimer);
   logoTapTimer = setTimeout(() => {
     setDrawer(!drawerOpen);
@@ -1053,12 +1228,21 @@ drawerToggleBtn.addEventListener("click", () => {
 
 drawerToggleBtn.addEventListener("dblclick", (event) => {
   event.preventDefault();
+  clearTimeout(logoHoldTimer);
   clearTimeout(logoTapTimer);
   logoTapTimer = null;
-  toggleFullscreen();
+  if (!logoHoldTriggered) {
+    toggleFullscreen();
+  }
 });
 
-drawerBackdrop.addEventListener("click", () => setDrawer(false));
+drawerBackdrop.addEventListener("click", () => {
+  if (adminAuthOpen || appShell.classList.contains("admin-dash-open")) {
+    closeAdminOverlays();
+  } else {
+    setDrawer(false);
+  }
+});
 
 themeDropdownBtn.addEventListener("click", (event) => {
   event.stopPropagation();
@@ -1070,6 +1254,7 @@ themeOptions.forEach((opt) => {
   opt.addEventListener("click", () => {
     applyTheme(opt.dataset.value);
     setDropdown(false);
+    recordTelemetryEvent(`Theme switched to ${opt.dataset.value}`);
   });
 });
 
@@ -1084,6 +1269,7 @@ clearHistoryBtn.addEventListener("click", () => {
   saveHistory();
   renderHabitMatrix();
   habitReadout.textContent = "HISTORY CLEARED";
+  recordTelemetryEvent("Session matrix history cleared");
 });
 
 startPauseBtn.addEventListener("click", toggleTimer);
@@ -1122,7 +1308,9 @@ lofiMusicBtn.addEventListener("click", toggleLofiMusic);
 
 document.addEventListener("keydown", (event) => {
   if (event.code === "Escape") {
-    if (themeDropdown.classList.contains("is-open")) {
+    if (adminAuthOpen || appShell.classList.contains("admin-dash-open")) {
+      closeAdminOverlays();
+    } else if (themeDropdown.classList.contains("is-open")) {
       setDropdown(false);
     } else if (drawerOpen) {
       setDrawer(false);

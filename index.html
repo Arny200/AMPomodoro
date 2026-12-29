@@ -136,14 +136,14 @@
       </svg>
     </div>
 
-    <!-- Top-middle interactive logo trigger (single tap: menu, double tap: fullscreen) -->
+    <!-- Top-middle interactive logo trigger -->
     <header class="topbar">
       <button
         class="logo-trigger"
         id="drawerToggleBtn"
         aria-expanded="false"
         aria-controls="detailsDrawer"
-        title="Tap for details · Double-tap for fullscreen"
+        title="Tap: menu · 2x tap: fullscreen · Hold 5s: admin"
       >
         <span class="logo-text">AMPOMODORO<span class="logo-dot">.</span></span>
         <span class="logo-hint" id="logoHint">TAP · DETAILS · 2X · FULLSCREEN</span>
@@ -283,7 +283,6 @@
         </div>
 
         <div class="drawer-col drawer-col-right">
-          <!-- 8-slot session matrix -->
           <section class="habit-section" aria-label="Session history matrix">
             <div class="habit-header">
               <div>
@@ -320,7 +319,6 @@
             </div>
           </section>
 
-          <!-- Other websites quick-launch buttons at bottom -->
           <section class="sites-section" aria-label="Other websites">
             <span class="eyebrow">OTHER WEBSITES</span>
             <div class="sites-grid">
@@ -347,6 +345,75 @@
         </div>
       </div>
     </aside>
+
+    <!-- Hidden Admin Gate Modal (triggered by 5s hold on logo) -->
+    <div class="admin-modal" id="adminAuthModal" aria-hidden="true">
+      <div class="admin-card admin-auth-card">
+        <div class="admin-head">
+          <div>
+            <span class="eyebrow">RESTRICTED ACCESS</span>
+            <h2 class="drawer-title">ADMIN GATE<span class="title-dot">.</span></h2>
+          </div>
+          <button type="button" class="ghost-pill btn-mini" id="closeAdminAuthBtn">CLOSE</button>
+        </div>
+        <form id="adminAuthForm" class="admin-auth-form">
+          <label class="eyebrow" for="adminPasswordInput">ENTER PASSKEY</label>
+          <input
+            type="password"
+            id="adminPasswordInput"
+            class="admin-password-input"
+            placeholder="••••••••••••"
+            autocomplete="off"
+          />
+          <div class="admin-auth-error" id="adminAuthError" aria-live="polite"></div>
+          <div class="admin-auth-actions">
+            <button type="submit" class="ghost-pill">UNLOCK DASHBOARD</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Password-Protected Administrator Dashboard -->
+    <section class="admin-dashboard" id="adminDashboard" aria-hidden="true">
+      <div class="admin-card admin-dash-card">
+        <div class="admin-head">
+          <div>
+            <span class="eyebrow">LOCAL ORIGIN & SESSION TELEMETRY</span>
+            <h2 class="drawer-title">ADMIN TELEMETRY<span class="title-dot">.</span></h2>
+          </div>
+          <div class="admin-head-actions">
+            <button type="button" class="ghost-pill btn-mini" id="refreshAdminBtn">REFRESH</button>
+            <button type="button" class="ghost-pill btn-mini" id="lockAdminBtn">LOCK</button>
+          </div>
+        </div>
+
+        <p class="admin-scope-note">
+          Client-side browser telemetry for this origin &amp; device. Cross-visitor analytics require a backend or analytics endpoint.
+        </p>
+
+        <div class="admin-grid">
+          <div class="admin-panel">
+            <span class="eyebrow">TRAFFIC &amp; VISITS</span>
+            <div class="admin-kv-list" id="adminTrafficMetrics"></div>
+          </div>
+
+          <div class="admin-panel">
+            <span class="eyebrow">CLIENT &amp; DISPLAY DETAILS</span>
+            <div class="admin-kv-list" id="adminClientMetrics"></div>
+          </div>
+
+          <div class="admin-panel">
+            <span class="eyebrow">APP STATE &amp; STORAGE</span>
+            <div class="admin-kv-list" id="adminStorageMetrics"></div>
+          </div>
+
+          <div class="admin-panel">
+            <span class="eyebrow">RECENT LOCAL EVENT LOG</span>
+            <div class="admin-event-log" id="adminEventLog"></div>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script src="app.js"></script>

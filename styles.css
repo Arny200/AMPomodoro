@@ -439,6 +439,9 @@ body {
   align-items: center;
   gap: 5px;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
   transition: transform 360ms var(--ease-fluid), opacity 360ms var(--ease-fluid);
 }
 
@@ -466,7 +469,8 @@ body {
 }
 
 .logo-trigger:hover .logo-text,
-.app-shell.drawer-open .logo-text {
+.app-shell.drawer-open .logo-text,
+.app-shell.admin-open .logo-text {
   color: var(--text-primary);
   -webkit-text-stroke-color: var(--text-primary);
   text-shadow: var(--accent-glow);
@@ -506,10 +510,11 @@ body {
   transition: transform 540ms var(--ease-fluid), filter 540ms var(--ease-fluid), opacity 540ms var(--ease-fluid);
 }
 
-.app-shell.drawer-open .timer-stage {
+.app-shell.drawer-open .timer-stage,
+.app-shell.admin-open .timer-stage {
   transform: scale(0.93) translateY(22px);
   filter: blur(6px);
-  opacity: 0.22;
+  opacity: 0.18;
 }
 
 .timer-button {
@@ -588,7 +593,7 @@ body {
   width: 100%;
   background: var(--accent);
   box-shadow: var(--accent-glow);
-  transition: width 900ms linear;
+  transition: width 160ms linear;
 }
 
 [data-theme="ambience"] .minimal-progress-fill,
@@ -658,7 +663,8 @@ body {
   transition: opacity 440ms var(--ease-fluid), background-color 440ms var(--ease-fluid);
 }
 
-.app-shell.drawer-open .drawer-backdrop {
+.app-shell.drawer-open .drawer-backdrop,
+.app-shell.admin-open .drawer-backdrop {
   opacity: 1;
   pointer-events: auto;
 }
@@ -758,7 +764,9 @@ body {
 }
 
 .app-shell.drawer-open .drawer-title,
-.app-shell.drawer-open .title-dot {
+.app-shell.drawer-open .title-dot,
+.app-shell.admin-open .drawer-title,
+.app-shell.admin-open .title-dot {
   color: var(--text-primary);
   -webkit-text-stroke-color: var(--text-primary);
   text-shadow: var(--accent-glow);
@@ -1289,4 +1297,181 @@ body {
 
 .dropdown-option.is-selected .option-mark {
   color: var(--accent);
+}
+
+/* Admin password gate & dashboard */
+.admin-modal,
+.admin-dashboard {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translate(-50%, -14px);
+  width: min(980px, calc(100vw - 32px));
+  max-height: calc(100dvh - 90px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 45;
+  transition: transform 420ms var(--ease-fluid), opacity 320ms var(--ease-fluid);
+}
+
+.admin-modal::-webkit-scrollbar,
+.admin-dashboard::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-modal {
+  width: min(440px, calc(100vw - 32px));
+}
+
+.app-shell.admin-auth-open .admin-modal,
+.app-shell.admin-dash-open .admin-dashboard {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.admin-card {
+  padding: 16px 18px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-popover);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.admin-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.admin-password-input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background-color: rgba(0, 0, 0, 0.35);
+  color: var(--text-primary);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  outline: none;
+}
+
+.admin-password-input:focus {
+  border-color: var(--accent);
+}
+
+.admin-auth-error {
+  min-height: 16px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  color: #f87171;
+}
+
+.admin-auth-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.admin-scope-note {
+  margin: 10px 0 14px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.62rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.admin-panel {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background-color: rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.64rem;
+}
+
+.admin-kv:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.admin-k {
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+}
+
+.admin-v {
+  color: var(--text-primary);
+  text-align: right;
+  word-break: break-word;
+}
+
+.admin-event-log {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 185px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.admin-event-log::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-event-item {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.6rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  padding: 4px 6px;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.03);
 }
