@@ -86,7 +86,8 @@ function render() {
 
   appShell.classList.toggle("is-running", isRunning);
   statusLabel.textContent = isRunning ? MODE_LABELS[currentMode] : "STANDBY";
-  startPauseBtn.textContent = isRunning ? "Pause" : "Start";
+  startPauseBtn.textContent = isRunning ? "PAUSE" : "START";
+  startPauseBtn.classList.toggle("is-active", isRunning);
   completedCount.textContent = String(completedPomodoros);
 
   modeButtons.forEach((btn) => {
@@ -165,7 +166,7 @@ modeButtons.forEach((btn) => {
 
 soundToggleBtn.addEventListener("click", () => {
   soundEnabled = !soundEnabled;
-  soundToggleBtn.textContent = soundEnabled ? "Enabled" : "Muted";
+  soundToggleBtn.textContent = soundEnabled ? "ENABLED" : "MUTED";
   soundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
 });
 

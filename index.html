@@ -47,7 +47,7 @@
       </div>
     </main>
 
-    <!-- Slide-down backdrop & minimalist details drawer -->
+    <!-- Frameless AMOLED menu overlay -->
     <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
 
     <aside class="details-drawer" id="detailsDrawer" aria-hidden="true">
@@ -55,7 +55,7 @@
         <div class="drawer-header">
           <div>
             <span class="eyebrow">INTERVAL CONTROL</span>
-            <h2 class="drawer-title">Session Details</h2>
+            <h2 class="drawer-title">SESSION<span class="title-dot">.</span></h2>
           </div>
           <div class="drawer-clock">
             <span class="mono-time" id="clockReadout">--:--:--</span>
@@ -64,37 +64,37 @@
         </div>
 
         <div class="mode-group" role="tablist" aria-label="Pomodoro modes">
-          <button class="btn mode-btn is-active" data-mode="focus" role="tab" aria-selected="true">Focus</button>
-          <button class="btn mode-btn" data-mode="shortBreak" role="tab" aria-selected="false">Short Break</button>
-          <button class="btn mode-btn" data-mode="longBreak" role="tab" aria-selected="false">Long Break</button>
+          <button class="display-btn mode-btn is-active" data-mode="focus" role="tab" aria-selected="true">FOCUS</button>
+          <button class="display-btn mode-btn" data-mode="shortBreak" role="tab" aria-selected="false">SHORT</button>
+          <button class="display-btn mode-btn" data-mode="longBreak" role="tab" aria-selected="false">LONG</button>
         </div>
 
         <div class="action-row">
-          <button class="btn btn-primary" id="startPauseBtn">Start</button>
-          <button class="btn" id="resetBtn">Reset</button>
-          <button class="btn" id="skipBtn">Skip</button>
+          <button class="display-btn btn-start" id="startPauseBtn">START</button>
+          <button class="display-btn" id="resetBtn">RESET</button>
+          <button class="display-btn" id="skipBtn">SKIP</button>
         </div>
 
         <div class="bento-stats">
           <div class="stat-row">
-            <span class="stat-label">Completed pomodoros</span>
+            <span class="stat-label">COMPLETED</span>
             <span class="stat-value" id="completedCount">0</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">Cycle target</span>
-            <span class="stat-value">4 intervals</span>
+            <span class="stat-label">CYCLE TARGET</span>
+            <span class="stat-value">4</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">Focus / Short / Long</span>
-            <span class="stat-value">25m / 5m / 15m</span>
+            <span class="stat-label">INTERVALS</span>
+            <span class="stat-value">25M / 5M / 15M</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">Completion chime</span>
-            <button class="btn btn-compact" id="soundToggleBtn" aria-pressed="true">Enabled</button>
+            <span class="stat-label">CHIME</span>
+            <button class="ghost-pill" id="soundToggleBtn" aria-pressed="true">ENABLED</button>
           </div>
           <div class="stat-row">
-            <label for="themeSelect" class="stat-label">Theme</label>
-            <select id="themeSelect" class="select-input">
+            <label for="themeSelect" class="stat-label">THEME</label>
+            <select id="themeSelect" class="ghost-select">
               <option value="amoled" selected>AMOLED</option>
             </select>
           </div>
