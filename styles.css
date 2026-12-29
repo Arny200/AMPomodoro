@@ -44,23 +44,44 @@
 
 [data-theme="mystical"] {
   --bg-canvas: #040514;
-  --bg-popover: rgba(7, 12, 36, 0.74);
-  --bg-hover: rgba(94, 242, 255, 0.11);
-  --backdrop-tint: rgba(4, 6, 20, 0.68);
-  --border-subtle: rgba(192, 132, 252, 0.26);
-  --border-strong: rgba(94, 242, 255, 0.6);
+  --bg-popover: rgba(7, 13, 38, 0.76);
+  --bg-hover: rgba(94, 242, 255, 0.12);
+  --backdrop-tint: rgba(4, 6, 20, 0.65);
+  --border-subtle: rgba(192, 132, 252, 0.28);
+  --border-strong: rgba(94, 242, 255, 0.62);
   --text-primary: #f5f3ff;
   --text-secondary: #c4b5fd;
-  --text-muted: #7c87b5;
-  --timer-rest: rgba(233, 213, 255, 0.32);
+  --text-muted: #7e8cb8;
+  --timer-rest: rgba(243, 232, 255, 0.34);
   --timer-active: #ffffff;
   --accent: #5ef2ff;
-  --accent-glow: 0 0 20px rgba(94, 242, 255, 0.6), 0 0 36px rgba(217, 70, 239, 0.3);
-  --timer-glow: 0 0 32px rgba(216, 180, 254, 0.45), 0 0 64px rgba(94, 242, 255, 0.28);
-  --box-empty: rgba(11, 18, 48, 0.8);
-  --box-low: #254b82;
+  --accent-glow: 0 0 20px rgba(94, 242, 255, 0.6), 0 0 36px rgba(217, 70, 239, 0.32);
+  --timer-glow: 0 0 34px rgba(216, 180, 254, 0.5), 0 0 68px rgba(94, 242, 255, 0.3);
+  --box-empty: rgba(10, 18, 50, 0.82);
+  --box-low: #234b85;
   --box-mid: #b55cf6;
   --box-high: #5ef2ff;
+}
+
+[data-theme="space"] {
+  --bg-canvas: #02030a;
+  --bg-popover: rgba(8, 12, 28, 0.76);
+  --bg-hover: rgba(125, 211, 252, 0.1);
+  --backdrop-tint: rgba(2, 3, 10, 0.72);
+  --border-subtle: rgba(125, 211, 252, 0.18);
+  --border-strong: rgba(165, 243, 252, 0.52);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --timer-rest: rgba(224, 242, 254, 0.26);
+  --timer-active: #ffffff;
+  --accent: #a5f3fc;
+  --accent-glow: 0 0 18px rgba(125, 211, 252, 0.5);
+  --timer-glow: 0 0 30px rgba(125, 211, 252, 0.35), 0 0 60px rgba(139, 92, 246, 0.22);
+  --box-empty: rgba(11, 16, 38, 0.8);
+  --box-low: #1e3a5f;
+  --box-mid: #6366f1;
+  --box-high: #a5f3fc;
 }
 
 *,
@@ -94,7 +115,7 @@ body {
   isolation: isolate;
 }
 
-/* Shared ambient glow layer (active on Ambience) */
+/* Theme background layers */
 .theme-ambient {
   position: fixed;
   inset: 0;
@@ -103,6 +124,14 @@ body {
   opacity: 0;
   overflow: hidden;
   transition: opacity 700ms var(--ease-fluid);
+}
+
+.theme-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 [data-theme="ambience"] .ambience-layer {
@@ -118,7 +147,16 @@ body {
   opacity: 1;
 }
 
-.forest-svg {
+[data-theme="space"] .space-layer {
+  opacity: 1;
+  background:
+    radial-gradient(ellipse at 25% 20%, rgba(79, 70, 229, 0.2) 0%, transparent 50%),
+    radial-gradient(ellipse at 78% 72%, rgba(14, 165, 233, 0.16) 0%, transparent 55%),
+    linear-gradient(180deg, #02030a 0%, #050819 55%, #02040e 100%);
+}
+
+.forest-overlay-svg,
+.space-overlay-svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -126,14 +164,29 @@ body {
   object-fit: cover;
 }
 
-.willow-sway {
-  transform-origin: 775px 420px;
-  animation: willowBreeze 11s ease-in-out infinite alternate;
+.nebula {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(95px);
+  opacity: 0.35;
+  animation: driftOrb 22s ease-in-out infinite alternate;
 }
 
-@keyframes willowBreeze {
-  0% { transform: rotate(-0.8deg) translateX(-4px); }
-  100% { transform: rotate(1deg) translateX(5px); }
+.nebula-indigo {
+  width: 48vw;
+  height: 48vw;
+  top: -14vw;
+  left: -10vw;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.55), transparent 72%);
+}
+
+.nebula-cyan {
+  width: 44vw;
+  height: 44vw;
+  bottom: -14vw;
+  right: 8vw;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.4), transparent 72%);
+  animation-delay: -9s;
 }
 
 .orb {
@@ -327,8 +380,9 @@ body {
 }
 
 [data-theme="ambience"] .timer-display,
-[data-theme="mystical"] .timer-display {
-  text-shadow: 0 0 22px rgba(103, 232, 249, 0.24);
+[data-theme="mystical"] .timer-display,
+[data-theme="space"] .timer-display {
+  text-shadow: 0 0 22px rgba(103, 232, 249, 0.22);
 }
 
 .timer-button:hover .timer-display,
@@ -356,6 +410,10 @@ body {
 [data-theme="ambience"] .minimal-progress-fill,
 [data-theme="mystical"] .minimal-progress-fill {
   background: linear-gradient(90deg, #38ef7d 0%, #5ef2ff 48%, #d946ef 100%);
+}
+
+[data-theme="space"] .minimal-progress-fill {
+  background: linear-gradient(90deg, #6366f1 0%, #67e8f9 55%, #f8fafc 100%);
 }
 
 .status-pill {
