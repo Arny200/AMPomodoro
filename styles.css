@@ -84,6 +84,48 @@
   --box-high: #fdba74;
 }
 
+[data-theme="formula1"] {
+  --bg-canvas: #070506;
+  --bg-popover: rgba(20, 9, 11, 0.82);
+  --bg-hover: rgba(239, 68, 68, 0.13);
+  --backdrop-tint: rgba(7, 5, 6, 0.76);
+  --border-subtle: rgba(248, 113, 113, 0.24);
+  --border-strong: rgba(239, 68, 68, 0.64);
+  --text-primary: #fff5f5;
+  --text-secondary: #fca5a5;
+  --text-muted: #9e6b6f;
+  --outline-stroke: #f87171;
+  --timer-active: #ffffff;
+  --accent: #ef4444;
+  --accent-glow: 0 0 20px rgba(239, 68, 68, 0.65), 0 0 38px rgba(249, 115, 22, 0.32);
+  --timer-glow: 0 0 32px rgba(239, 68, 68, 0.48), 0 0 64px rgba(248, 113, 113, 0.24);
+  --box-empty: rgba(22, 10, 12, 0.86);
+  --box-low: #7f1d1d;
+  --box-mid: #dc2626;
+  --box-high: #fca5a5;
+}
+
+[data-theme="aviation"] {
+  --bg-canvas: #040b14;
+  --bg-popover: rgba(8, 21, 38, 0.8);
+  --bg-hover: rgba(56, 189, 248, 0.12);
+  --backdrop-tint: rgba(4, 11, 20, 0.72);
+  --border-subtle: rgba(125, 211, 252, 0.24);
+  --border-strong: rgba(125, 211, 252, 0.62);
+  --text-primary: #f0f9ff;
+  --text-secondary: #bae6fd;
+  --text-muted: #6c8ea8;
+  --outline-stroke: #7dd3fc;
+  --timer-active: #ffffff;
+  --accent: #38bdf8;
+  --accent-glow: 0 0 20px rgba(56, 189, 248, 0.58), 0 0 36px rgba(253, 230, 138, 0.24);
+  --timer-glow: 0 0 32px rgba(125, 211, 252, 0.44), 0 0 64px rgba(56, 189, 248, 0.25);
+  --box-empty: rgba(10, 25, 44, 0.84);
+  --box-low: #164e63;
+  --box-mid: #0284c7;
+  --box-high: #bae6fd;
+}
+
 *,
 *::before,
 *::after {
@@ -174,7 +216,32 @@ body {
     linear-gradient(180deg, #090503 0%, #140905 55%, #070403 100%);
 }
 
-.space-overlay-svg {
+[data-theme="formula1"] .f1-layer {
+  opacity: 1;
+  background:
+    radial-gradient(ellipse at 16% 80%, rgba(220, 38, 38, 0.26) 0%, transparent 52%),
+    radial-gradient(ellipse at 82% 22%, rgba(249, 115, 22, 0.16) 0%, transparent 55%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 48px
+    ),
+    linear-gradient(180deg, #070506 0%, #110709 55%, #060405 100%);
+}
+
+[data-theme="aviation"] .aviation-layer {
+  opacity: 1;
+  background:
+    radial-gradient(ellipse at 76% 24%, rgba(56, 189, 248, 0.22) 0%, transparent 52%),
+    radial-gradient(ellipse at 24% 82%, rgba(14, 116, 144, 0.22) 0%, transparent 55%),
+    linear-gradient(180deg, #030912 0%, #071629 55%, #040d19 100%);
+}
+
+.space-overlay-svg,
+.f1-overlay-svg,
+.aviation-overlay-svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -205,6 +272,23 @@ body {
   right: 8vw;
   background: radial-gradient(circle, rgba(245, 158, 11, 0.42), transparent 72%);
   animation-delay: -9s;
+}
+
+.nebula-crimson {
+  width: 46vw;
+  height: 46vw;
+  bottom: -16vw;
+  left: -10vw;
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.48), transparent 72%);
+}
+
+.nebula-sky {
+  width: 46vw;
+  height: 46vw;
+  top: -14vw;
+  right: -8vw;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.42), transparent 72%);
+  animation-delay: -7s;
 }
 
 .orb {
@@ -439,6 +523,14 @@ body {
 
 [data-theme="space"] .minimal-progress-fill {
   background: linear-gradient(90deg, #ea580c 0%, #fb923c 55%, #fde68a 100%);
+}
+
+[data-theme="formula1"] .minimal-progress-fill {
+  background: linear-gradient(90deg, #991b1b 0%, #ef4444 55%, #fca5a5 100%);
+}
+
+[data-theme="aviation"] .minimal-progress-fill {
+  background: linear-gradient(90deg, #0284c7 0%, #7dd3fc 58%, #fde68a 100%);
 }
 
 .status-pill {

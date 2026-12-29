@@ -17,6 +17,7 @@ const SLOT_RANGES = [
   "18:00–23:59",
 ];
 
+const DEFAULT_THEME = "mystical";
 const DAYS_TO_SHOW = 21;
 const STORAGE_KEY = "ampomodoro_session_matrix_v1";
 const THEME_KEY = "ampomodoro_theme_v1";
@@ -58,6 +59,8 @@ const themeDropdownValue = document.getElementById("themeDropdownValue");
 const themeOptions = Array.from(themeDropdownMenu.querySelectorAll(".dropdown-option"));
 
 const spaceCanvas = document.getElementById("spaceCanvas");
+const f1Canvas = document.getElementById("f1Canvas");
+const aviationCanvas = document.getElementById("aviationCanvas");
 
 const spaceState = {
   stars: Array.from({ length: 150 }, (_, i) => ({
@@ -67,6 +70,26 @@ const spaceState = {
     twinkle: i * 0.85,
     drift: 0.00003 + (i % 4) * 0.00002,
     warm: i % 2 === 0,
+  })),
+};
+
+const f1State = {
+  streaks: Array.from({ length: 22 }, (_, i) => ({
+    y: ((i * 47 + 13) % 100) / 100,
+    len: 70 + ((i * 59) % 160),
+    speed: 0.00045 + (i % 5) * 0.00018,
+    phase: i * 1.1,
+    hot: i % 4 === 0,
+  })),
+};
+
+const aviationState = {
+  waypoints: Array.from({ length: 65 }, (_, i) => ({
+    x: ((i * 83 + 11) % 1000) / 1000,
+    y: ((i * 61 + 23) % 1000) / 1000,
+    r: i % 12 === 0 ? 1.7 : 0.8 + (i % 3) * 0.35,
+    driftX: 0.00004 + (i % 3) * 0.00002,
+    phase: i * 0.6,
   })),
 };
 
@@ -86,13 +109,56 @@ function drawSpaceScene(ctx, w, h, t) {
   });
 }
 
+function drawF1Scene(ctx, w, h, t) {
+  ctx.clearRect(0, 0, w, h);
+  f1State.streaks.forEach((s) => {
+    const sx = (((s.x + t * s.speed) % 1.25) - 0.15) * w;
+    const sy = s.y * h;
+    const alpha = 0.14 + 0.22 * (0.5 + 0.5 * Math.sin(t * 0.003 + s.phase));
+    const grad = ctx.createLinearGradient(sx, sy, sx + s.len, sy);
+    if (s.hot) {
+      grad.addColorStop(0, "transparent");
+      grad.addColorStop(0.75, `rgba(239, 68, 68, ${alpha})`);
+      grad.addColorStop(1, "transparent");
+    } else {
+      grad.addColorStop(0, "transparent");
+      grad.addColorStop(0.75, `rgba(252, 165, 165, ${alpha * 0.65})`);
+      grad.addColorStop(1, "transparent");
+    }
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = s.hot ? 2 : 1.1;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + s.len, sy);
+    ctx.stroke();
+  });
+}
+
+function drawAviationScene(ctx, w, h, t) {
+  ctx.clearRect(0, 0, w, h);
+  aviationState.waypoints.forEach((pt) => {
+    const px = ((pt.x + t * pt.driftX) % 1) * w;
+    const py = pt.y * h;
+    const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 0.002 + pt.phase));
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = pt.r > 1.5 ? "#fde68a" : "#7dd3fc";
+    ctx.beginPath();
+    ctx.arc(px, py, pt.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
 function resizeCanvases() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  if (!spaceCanvas) return;
-  spaceCanvas.width = Math.floor(window.innerWidth * dpr);
-  spaceCanvas.height = Math.floor(window.innerHeight * dpr);
-  const ctx = spaceCanvas.getContext("2d");
-  if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  [spaceCanvas, f1Canvas, aviationCanvas].forEach((canvas) => {
+    if (!canvas) return;
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    const ctx = canvas.getContext("2d");
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  });
 }
 
 function animateThemeScene(t) {
@@ -100,12 +166,18 @@ function animateThemeScene(t) {
   if (activeTheme === "space" && spaceCanvas) {
     const ctx = spaceCanvas.getContext("2d");
     if (ctx) drawSpaceScene(ctx, window.innerWidth, window.innerHeight, t);
+  } else if (activeTheme === "formula1" && f1Canvas) {
+    const ctx = f1Canvas.getContext("2d");
+    if (ctx) drawF1Scene(ctx, window.innerWidth, window.innerHeight, t);
+  } else if (activeTheme === "aviation" && aviationCanvas) {
+    const ctx = aviationCanvas.getContext("2d");
+    if (ctx) drawAviationScene(ctx, window.innerWidth, window.innerHeight, t);
   }
   sceneAnimId = requestAnimationFrame(animateThemeScene);
 }
 
 function applyTheme(themeValue) {
-  const valid = themeOptions.some((o) => o.dataset.value === themeValue) ? themeValue : "amoled";
+  const valid = themeOptions.some((o) => o.dataset.value === themeValue) ? themeValue : DEFAULT_THEME;
   document.documentElement.setAttribute("data-theme", valid);
   themeOptions.forEach((item) => {
     const selected = item.dataset.value === valid;
@@ -126,9 +198,9 @@ function applyTheme(themeValue) {
 
 function loadTheme() {
   try {
-    return localStorage.getItem(THEME_KEY) || "amoled";
+    return localStorage.getItem(THEME_KEY) || DEFAULT_THEME;
   } catch {
-    return "amoled";
+    return DEFAULT_THEME;
   }
 }
 
