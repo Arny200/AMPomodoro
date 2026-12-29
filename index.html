@@ -49,7 +49,7 @@
       </svg>
     </div>
 
-    <!-- Formula 1 theme layer -->
+    <!-- Formula 1 theme layer with red neon F1 car outline -->
     <div class="theme-ambient f1-layer" aria-hidden="true">
       <canvas id="f1Canvas" class="theme-canvas"></canvas>
       <span class="nebula nebula-crimson"></span>
@@ -61,32 +61,45 @@
             <stop offset="50%" stop-color="#ef4444" stop-opacity="0.65" />
             <stop offset="100%" stop-color="#fb923c" stop-opacity="0.85" />
           </linearGradient>
+          <filter id="redNeonGlow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="4.5" result="blur1" />
+            <feGaussianBlur stdDeviation="11" result="blur2" />
+            <feMerge>
+              <feMergeNode in="blur2" />
+              <feMergeNode in="blur1" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
-        <!-- Racing line & telemetry contour -->
         <path d="M110,760 C340,560 560,670 810,455 C1045,255 1255,310 1490,145"
-              fill="none" stroke="rgba(255, 255, 255, 0.08)" stroke-width="18" stroke-linecap="round" />
+              fill="none" stroke="rgba(255, 255, 255, 0.07)" stroke-width="16" stroke-linecap="round" />
         <path class="f1-racing-line"
               d="M110,760 C340,560 560,670 810,455 C1045,255 1255,310 1490,145"
-              fill="none" stroke="url(#f1ApexGrad)" stroke-width="2.8" stroke-dasharray="28 14" stroke-linecap="round" />
-        <!-- Minimalist start-light / sector pods in upper left -->
-        <g transform="translate(120, 148)" opacity="0.72">
-          <circle cx="0" cy="0" r="5" fill="#ef4444" />
-          <circle cx="22" cy="0" r="5" fill="#ef4444" />
-          <circle cx="44" cy="0" r="5" fill="#f97316" />
-          <circle cx="66" cy="0" r="5" fill="#fca5a5" opacity="0.55" />
-        </g>
-        <!-- Angled checkered finish accent -->
-        <g transform="translate(1265, 710) skewX(-24)" opacity="0.26">
-          <rect x="0" y="0" width="11" height="11" fill="#f87171" />
-          <rect x="22" y="0" width="11" height="11" fill="#f87171" />
-          <rect x="44" y="0" width="11" height="11" fill="#f87171" />
-          <rect x="11" y="11" width="11" height="11" fill="#f87171" />
-          <rect x="33" y="11" width="11" height="11" fill="#f87171" />
+              fill="none" stroke="url(#f1ApexGrad)" stroke-width="2.6" stroke-dasharray="28 14" stroke-linecap="round" />
+
+        <!-- Red neon F1 car outline (side-profile silhouette) -->
+        <g class="f1-neon-car" transform="translate(1060, 625) rotate(-8)" filter="url(#redNeonGlow)">
+          <!-- Rear wing & endplate -->
+          <path d="M-155,-14 L-128,-14 L-118,16 L-150,16 Z" fill="none" stroke="#ff3b4e" stroke-width="2.2" />
+          <line x1="-152" y1="-22" x2="-122" y2="-22" stroke="#ff6b78" stroke-width="2.4" stroke-linecap="round" />
+          <!-- Chassis, sidepod, airbox & nose cone -->
+          <path d="M-126,12 L-82,-4 L-38,-14 L6,-12 L34,-26 L44,-11 L95,-4 L158,4 L156,11 L86,10 L36,14 L-45,15 L-124,15 Z"
+                fill="none" stroke="#ff3b4e" stroke-width="2.4" stroke-linejoin="round" />
+          <!-- Halo -->
+          <path d="M6,-12 C18,-20 34,-19 42,-11" fill="none" stroke="#ff8590" stroke-width="2" stroke-linecap="round" />
+          <!-- Front wing -->
+          <path d="M126,11 L166,14 L162,19 L120,16" fill="none" stroke="#ff3b4e" stroke-width="2" stroke-linejoin="round" />
+          <!-- Rear wheel -->
+          <circle cx="-98" cy="14" r="21" fill="rgba(7, 5, 6, 0.85)" stroke="#ff3b4e" stroke-width="2.4" />
+          <circle cx="-98" cy="14" r="9" fill="none" stroke="#ff7a86" stroke-width="1.4" />
+          <!-- Front wheel -->
+          <circle cx="102" cy="15" r="19" fill="rgba(7, 5, 6, 0.85)" stroke="#ff3b4e" stroke-width="2.4" />
+          <circle cx="102" cy="15" r="8" fill="none" stroke="#ff7a86" stroke-width="1.4" />
         </g>
       </svg>
     </div>
 
-    <!-- Aviation theme layer -->
+    <!-- Aviation theme layer with blue neon airplane outlines -->
     <div class="theme-ambient aviation-layer" aria-hidden="true">
       <canvas id="aviationCanvas" class="theme-canvas"></canvas>
       <span class="nebula nebula-sky"></span>
@@ -97,19 +110,37 @@
             <stop offset="55%" stop-color="#7dd3fc" stop-opacity="0.45" />
             <stop offset="100%" stop-color="#fde68a" stop-opacity="0.75" />
           </linearGradient>
+          <filter id="blueNeonGlow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="4" result="blur1" />
+            <feGaussianBlur stdDeviation="10" result="blur2" />
+            <feMerge>
+              <feMergeNode in="blur2" />
+              <feMergeNode in="blur1" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
-        <!-- Flight corridor & waypoint beacon -->
         <path d="M90,765 Q710,475 1495,165"
               fill="none" stroke="url(#flightPathGrad)" stroke-width="2" stroke-dasharray="10 9" />
         <g transform="translate(1495, 165)">
           <circle cx="0" cy="0" r="6" fill="#fde68a" opacity="0.85" />
           <circle class="beacon-pulse" cx="0" cy="0" r="18" fill="none" stroke="#7dd3fc" stroke-width="1.2" opacity="0.55" />
         </g>
-        <!-- Subtle artificial-horizon / compass arc -->
-        <g transform="translate(800, 450)" opacity="0.16">
-          <circle cx="0" cy="0" r="320" fill="none" stroke="#7dd3fc" stroke-width="1" stroke-dasharray="4 10" />
-          <line x1="-355" y1="0" x2="-332" y2="0" stroke="#bae6fd" stroke-width="1.4" />
-          <line x1="332" y1="0" x2="355" y2="0" stroke="#bae6fd" stroke-width="1.4" />
+
+        <!-- Primary blue neon swept-wing airplane outline -->
+        <g class="plane-neon-main" transform="translate(1190, 275) rotate(-19)" filter="url(#blueNeonGlow)">
+          <path d="M-92,0 L26,-7 L84,-44 L98,-44 L70,-6 L112,0 L70,6 L98,44 L84,44 L26,7 L-92,0 Z"
+                fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M-76,0 L-106,-27 L-94,-27 L-60,0 L-94,27 L-106,27 Z"
+                fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linejoin="round" />
+        </g>
+
+        <!-- Secondary smaller blue neon airplane outline -->
+        <g class="plane-neon-alt" transform="translate(275, 655) rotate(-22)" filter="url(#blueNeonGlow)">
+          <path d="M-54,0 L14,-4 L48,-26 L56,-26 L40,-4 L65,0 L40,4 L56,26 L48,26 L14,4 L-54,0 Z"
+                fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M-44,0 L-62,-16 L-55,-16 L-35,0 L-55,16 L-62,16 Z"
+                fill="none" stroke="#7dd3fc" stroke-width="1.5" stroke-linejoin="round" />
         </g>
       </svg>
     </div>
@@ -128,18 +159,18 @@
       </button>
     </header>
 
-    <!-- Ultra-minimalist full-screen timer stage -->
+    <!-- Ultra-minimalist full-screen timer / stopwatch / clock stage -->
     <main class="timer-stage">
       <button
         class="timer-button"
         id="timerTapArea"
-        aria-label="Start or pause timer"
-        title="Click or press Space to start / pause"
+        aria-label="Timer display: double-tap for stopwatch, hold for clock, single tap from stopwatch or clock to return to timer"
+        title="Double-tap: Stopwatch · Hold: Clock · Single-tap (in stopwatch/clock): Timer"
       >
         <span class="timer-display" id="timerDisplay">25:00</span>
       </button>
 
-      <div class="minimal-progress" aria-hidden="true">
+      <div class="minimal-progress" id="progressBarWrap" aria-hidden="true">
         <div class="minimal-progress-fill" id="progressFill"></div>
       </div>
 
@@ -165,139 +196,149 @@
           </div>
         </div>
 
-        <div class="mode-group" role="tablist" aria-label="Pomodoro modes">
-          <div class="mode-item">
-            <span class="mode-caption">DEEP WORK</span>
-            <button class="display-btn mode-btn is-active" data-mode="focus" role="tab" aria-selected="true">FOCUS</button>
+        <div class="drawer-col drawer-col-left">
+          <div class="mode-group" role="tablist" aria-label="Pomodoro modes">
+            <div class="mode-item">
+              <span class="mode-caption">DEEP WORK</span>
+              <button class="display-btn mode-btn is-active" data-mode="focus" role="tab" aria-selected="true">FOCUS</button>
+            </div>
+            <div class="mode-item">
+              <span class="mode-caption">QUICK PAUSE</span>
+              <button class="display-btn mode-btn" data-mode="shortBreak" role="tab" aria-selected="false">SHORT</button>
+            </div>
+            <div class="mode-item">
+              <span class="mode-caption">DEEP REST</span>
+              <button class="display-btn mode-btn" data-mode="longBreak" role="tab" aria-selected="false">LONG</button>
+            </div>
           </div>
-          <div class="mode-item">
-            <span class="mode-caption">QUICK PAUSE</span>
-            <button class="display-btn mode-btn" data-mode="shortBreak" role="tab" aria-selected="false">SHORT</button>
+
+          <div class="action-row">
+            <button class="display-btn btn-start" id="startPauseBtn">START</button>
+            <button class="display-btn" id="resetBtn">RESET</button>
+            <button class="display-btn" id="skipBtn">SKIP</button>
           </div>
-          <div class="mode-item">
-            <span class="mode-caption">DEEP REST</span>
-            <button class="display-btn mode-btn" data-mode="longBreak" role="tab" aria-selected="false">LONG</button>
+
+          <div class="bento-stats">
+            <div class="stat-row">
+              <span class="stat-label">COMPLETED</span>
+              <span class="stat-value" id="completedCount">0</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">CYCLE TARGET</span>
+              <span class="stat-value">4</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">CHIME</span>
+              <button class="ghost-pill" id="soundToggleBtn" type="button" aria-pressed="true">ENABLED</button>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">THEME</span>
+              <div class="custom-dropdown" id="themeDropdown">
+                <button
+                  class="dropdown-trigger"
+                  id="themeDropdownBtn"
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                >
+                  <span id="themeDropdownValue">MYSTICAL</span>
+                  <svg class="dropdown-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                    <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <ul class="dropdown-menu" id="themeDropdownMenu" role="listbox" aria-label="Select theme">
+                  <li class="dropdown-option" role="option" aria-selected="false" data-value="amoled">
+                    <span>AMOLED</span>
+                    <span class="option-mark"></span>
+                  </li>
+                  <li class="dropdown-option" role="option" aria-selected="false" data-value="ambience">
+                    <span>AMBIENCE</span>
+                    <span class="option-mark"></span>
+                  </li>
+                  <li class="dropdown-option is-selected" role="option" aria-selected="true" data-value="mystical">
+                    <span>MYSTICAL</span>
+                    <span class="option-mark">ACTIVE</span>
+                  </li>
+                  <li class="dropdown-option" role="option" aria-selected="false" data-value="space">
+                    <span>SPACE</span>
+                    <span class="option-mark"></span>
+                  </li>
+                  <li class="dropdown-option" role="option" aria-selected="false" data-value="formula1">
+                    <span>FORMULA 1</span>
+                    <span class="option-mark"></span>
+                  </li>
+                  <li class="dropdown-option" role="option" aria-selected="false" data-value="aviation">
+                    <span>AVIATION</span>
+                    <span class="option-mark"></span>
+                  </li>
+                </ul>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="action-row">
-          <button class="display-btn btn-start" id="startPauseBtn">START</button>
-          <button class="display-btn" id="resetBtn">RESET</button>
-          <button class="display-btn" id="skipBtn">SKIP</button>
-        </div>
-
-        <!-- Habit-style session matrix -->
-        <section class="habit-section" aria-label="Session history matrix">
-          <div class="habit-header">
-            <div>
-              <span class="eyebrow">SESSION MATRIX · DAYS &amp; TIME SLOTS</span>
-              <div class="habit-readout" id="habitReadout">HOVER OR SELECT A SLOT</div>
+        <div class="drawer-col drawer-col-right">
+          <!-- 8-slot session matrix -->
+          <section class="habit-section" aria-label="Session history matrix">
+            <div class="habit-header">
+              <div>
+                <span class="eyebrow">SESSION MATRIX · 21 DAYS × 3H SLOTS</span>
+                <div class="habit-readout" id="habitReadout">HOVER OR SELECT A SLOT</div>
+              </div>
+              <button class="ghost-pill btn-mini" id="clearHistoryBtn" type="button">CLEAR</button>
             </div>
-            <button class="ghost-pill btn-mini" id="clearHistoryBtn" type="button">CLEAR</button>
-          </div>
 
-          <div class="habit-grid-wrap">
-            <div class="slot-labels" aria-hidden="true">
-              <span>00–06</span>
-              <span>06–12</span>
-              <span>12–18</span>
-              <span>18–24</span>
+            <div class="habit-grid-wrap">
+              <div class="slot-labels" aria-hidden="true">
+                <span>00–03</span>
+                <span>03–06</span>
+                <span>06–09</span>
+                <span>09–12</span>
+                <span>12–15</span>
+                <span>15–18</span>
+                <span>18–21</span>
+                <span>21–24</span>
+              </div>
+              <div class="habit-grid" id="habitGrid" role="grid" aria-label="Completed pomodoros across days and 3-hour time slots"></div>
             </div>
-            <div class="habit-grid" id="habitGrid" role="grid" aria-label="Completed pomodoros across days and time slots"></div>
-          </div>
 
-          <div class="habit-footer">
-            <span class="eyebrow" id="matrixRangeLabel">LAST 21 DAYS</span>
-            <div class="legend-row" aria-hidden="true">
-              <span class="eyebrow">LESS</span>
-              <span class="legend-box lvl-0"></span>
-              <span class="legend-box lvl-1"></span>
-              <span class="legend-box lvl-2"></span>
-              <span class="legend-box lvl-3"></span>
-              <span class="eyebrow">MORE</span>
+            <div class="habit-footer">
+              <span class="eyebrow" id="matrixRangeLabel">LAST 21 DAYS · 8 SLOTS</span>
+              <div class="legend-row" aria-hidden="true">
+                <span class="eyebrow">LESS</span>
+                <span class="legend-box lvl-0"></span>
+                <span class="legend-box lvl-1"></span>
+                <span class="legend-box lvl-2"></span>
+                <span class="legend-box lvl-3"></span>
+                <span class="eyebrow">MORE</span>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <!-- Other websites quick-launch buttons -->
-        <section class="sites-section" aria-label="Other websites">
-          <span class="eyebrow">OTHER WEBSITES</span>
-          <div class="sites-grid">
-            <a class="site-btn" href="https://aeroam.onrender.com" target="_blank" rel="noopener noreferrer">
-              <span>AEROAM</span>
-              <span class="site-arrow">↗</span>
-            </a>
-            <a class="site-btn" href="https://amphotography.onrender.com" target="_blank" rel="noopener noreferrer">
-              <span>AM PHOTOGRAPHY</span>
-              <span class="site-arrow">↗</span>
-            </a>
-            <a class="site-btn" href="https://arnold-mathew-portfolio.onrender.com" target="_blank" rel="noopener noreferrer">
-              <span>PORTFOLIO</span>
-              <span class="site-arrow">↗</span>
-            </a>
-            <a class="site-btn" href="https://amweather.onrender.com" target="_blank" rel="noopener noreferrer">
-              <span>AM WEATHER</span>
-              <span class="site-arrow">↗</span>
-            </a>
-          </div>
-        </section>
-
-        <div class="bento-stats">
-          <div class="stat-row">
-            <span class="stat-label">COMPLETED</span>
-            <span class="stat-value" id="completedCount">0</span>
-          </div>
-          <div class="stat-row">
-            <span class="stat-label">CYCLE TARGET</span>
-            <span class="stat-value">4</span>
-          </div>
-          <div class="stat-row">
-            <span class="stat-label">CHIME</span>
-            <button class="ghost-pill" id="soundToggleBtn" type="button" aria-pressed="true">ENABLED</button>
-          </div>
-          <div class="stat-row">
-            <span class="stat-label">THEME</span>
-            <div class="custom-dropdown" id="themeDropdown">
-              <button
-                class="dropdown-trigger"
-                id="themeDropdownBtn"
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded="false"
-              >
-                <span id="themeDropdownValue">MYSTICAL</span>
-                <svg class="dropdown-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                  <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-              <ul class="dropdown-menu" id="themeDropdownMenu" role="listbox" aria-label="Select theme">
-                <li class="dropdown-option" role="option" aria-selected="false" data-value="amoled">
-                  <span>AMOLED</span>
-                  <span class="option-mark"></span>
-                </li>
-                <li class="dropdown-option" role="option" aria-selected="false" data-value="ambience">
-                  <span>AMBIENCE</span>
-                  <span class="option-mark"></span>
-                </li>
-                <li class="dropdown-option is-selected" role="option" aria-selected="true" data-value="mystical">
-                  <span>MYSTICAL</span>
-                  <span class="option-mark">ACTIVE</span>
-                </li>
-                <li class="dropdown-option" role="option" aria-selected="false" data-value="space">
-                  <span>SPACE</span>
-                  <span class="option-mark"></span>
-                </li>
-                <li class="dropdown-option" role="option" aria-selected="false" data-value="formula1">
-                  <span>FORMULA 1</span>
-                  <span class="option-mark"></span>
-                </li>
-                <li class="dropdown-option" role="option" aria-selected="false" data-value="aviation">
-                  <span>AVIATION</span>
-                  <span class="option-mark"></span>
-                </li>
-              </ul>
+          <!-- Other websites quick-launch buttons at bottom -->
+          <section class="sites-section" aria-label="Other websites">
+            <span class="eyebrow">OTHER WEBSITES</span>
+            <div class="sites-grid">
+              <a class="site-btn" href="https://aeroam.onrender.com" target="_blank" rel="noopener noreferrer">
+                <span>AEROAM</span>
+                <span class="site-arrow">↗</span>
+              </a>
+              <a class="site-btn" href="https://amphotography.onrender.com" target="_blank" rel="noopener noreferrer">
+                <span>AM PHOTOGRAPHY</span>
+                <span class="site-arrow">↗</span>
+              </a>
+              <a class="site-btn" href="https://arnold-mathew-portfolio.onrender.com" target="_blank" rel="noopener noreferrer">
+                <span>PORTFOLIO</span>
+                <span class="site-arrow">↗</span>
+              </a>
+              <a class="site-btn" href="https://amweather.onrender.com" target="_blank" rel="noopener noreferrer">
+                <span>AM WEATHER</span>
+                <span class="site-arrow">↗</span>
+              </a>
             </div>
-          </div>
+          </section>
+
+          <footer class="drawer-credit">Crafted By Arnold Mathew</footer>
         </div>
       </div>
     </aside>

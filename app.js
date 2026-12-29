@@ -10,26 +10,36 @@ const MODE_LABELS = {
   longBreak: "LONG BREAK",
 };
 
+const SLOT_COUNT = 8;
 const SLOT_RANGES = [
-  "00:00–05:59",
-  "06:00–11:59",
-  "12:00–17:59",
-  "18:00–23:59",
+  "00:00–02:59",
+  "03:00–05:59",
+  "06:00–08:59",
+  "09:00–11:59",
+  "12:00–14:59",
+  "15:00–17:59",
+  "18:00–20:59",
+  "21:00–23:59",
 ];
 
 const DEFAULT_THEME = "mystical";
 const DAYS_TO_SHOW = 21;
-const STORAGE_KEY = "ampomodoro_session_matrix_v1";
+const STORAGE_KEY = "ampomodoro_session_matrix_v2";
 const THEME_KEY = "ampomodoro_theme_v1";
 
+// Display modes: "timer" | "stopwatch" | "clock"
+let displayView = "timer";
 let currentMode = "focus";
 let remainingSeconds = DURATIONS[currentMode];
+let stopwatchSeconds = 0;
 let isRunning = false;
 let completedPomodoros = 0;
 let soundEnabled = true;
 let drawerOpen = false;
 let intervalId = null;
 let logoTapTimer = null;
+let holdTimeoutId = null;
+let holdTriggered = false;
 let sessionHistory = loadHistory();
 let sceneAnimId = null;
 
@@ -75,6 +85,7 @@ const spaceState = {
 
 const f1State = {
   streaks: Array.from({ length: 28 }, (_, i) => ({
+    x: ((i * 71 + 7) % 100) / 100,
     y: ((i * 37 + 9) % 100) / 100,
     len: 90 + ((i * 67) % 190),
     speed: 0.0006 + (i % 5) * 0.00022,
@@ -111,7 +122,6 @@ function drawSpaceScene(ctx, w, h, t) {
 
 function drawF1Scene(ctx, w, h, t) {
   ctx.clearRect(0, 0, w, h);
-  // Subtle perspective grid lines
   ctx.save();
   ctx.strokeStyle = "rgba(248, 113, 113, 0.055)";
   ctx.lineWidth = 1;
@@ -125,7 +135,6 @@ function drawF1Scene(ctx, w, h, t) {
   }
   ctx.restore();
 
-  // High-speed slipstream streaks
   f1State.streaks.forEach((s) => {
     const sx = (((s.x + t * s.speed) % 1.3) - 0.18) * w;
     const sy = s.y * h;
@@ -152,7 +161,6 @@ function drawF1Scene(ctx, w, h, t) {
 function drawAviationScene(ctx, w, h, t) {
   ctx.clearRect(0, 0, w, h);
 
-  // Waypoints & altitude stars
   aviationState.waypoints.forEach((pt) => {
     const px = ((pt.x + t * pt.driftX) % 1) * w;
     const py = pt.y * h;
@@ -166,7 +174,6 @@ function drawAviationScene(ctx, w, h, t) {
     ctx.restore();
   });
 
-  // Aircraft climbing along a smooth flight path
   const progress = ((t * 0.000045) % 1.15) - 0.08;
   const p0x = w * 0.08;
   const p0y = h * 0.84;
@@ -186,7 +193,6 @@ function drawAviationScene(ctx, w, h, t) {
   ctx.translate(ax, ay);
   ctx.rotate(angle);
 
-  // Soft contrail behind tail
   const trail = ctx.createLinearGradient(-150, 0, -14, 0);
   trail.addColorStop(0, "rgba(186, 230, 253, 0)");
   trail.addColorStop(1, "rgba(224, 242, 254, 0.35)");
@@ -197,7 +203,6 @@ function drawAviationScene(ctx, w, h, t) {
   ctx.lineTo(-14, 0);
   ctx.stroke();
 
-  // Jet fuselage, swept wings & tailplane
   ctx.fillStyle = "rgba(224, 242, 254, 0.68)";
   ctx.beginPath();
   ctx.moveTo(22, 0);
@@ -296,14 +301,14 @@ function getDateKey(dateObj) {
 }
 
 function getSlotIndex(hour) {
-  return Math.min(3, Math.max(0, Math.floor(hour / 6)));
+  return Math.min(SLOT_COUNT - 1, Math.max(0, Math.floor(hour / 3)));
 }
 
 function recordCompletedFocus(dateObj = new Date()) {
   const key = getDateKey(dateObj);
   const slot = getSlotIndex(dateObj.getHours());
   if (!sessionHistory[key]) {
-    sessionHistory[key] = [0, 0, 0, 0];
+    sessionHistory[key] = Array(SLOT_COUNT).fill(0);
   }
   sessionHistory[key][slot] = (sessionHistory[key][slot] || 0) + 1;
   saveHistory();
@@ -313,7 +318,7 @@ function recordCompletedFocus(dateObj = new Date()) {
 function getIntensityLevel(count) {
   if (!count || count <= 0) return 0;
   if (count === 1) return 1;
-  if (count <= 3) return 2;
+  if (count <= 2) return 2;
   return 3;
 }
 
@@ -327,9 +332,9 @@ function renderHabitMatrix() {
     d.setDate(today.getDate() + dayOffset);
     const key = getDateKey(d);
     const shortDate = d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    const daySlots = sessionHistory[key] || [0, 0, 0, 0];
+    const daySlots = sessionHistory[key] || Array(SLOT_COUNT).fill(0);
 
-    for (let slot = 0; slot < 4; slot += 1) {
+    for (let slot = 0; slot < SLOT_COUNT; slot += 1) {
       const count = daySlots[slot] || 0;
       const lvl = getIntensityLevel(count);
       const cell = document.createElement("button");
@@ -360,9 +365,17 @@ function formatSeconds(totalSec) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+function formatClockHMS(dateObj = new Date()) {
+  return dateObj.toTimeString().slice(0, 8);
+}
+
 function updateClock() {
-  const now = new Date();
-  clockReadout.textContent = now.toTimeString().slice(0, 8);
+  const nowStr = formatClockHMS(new Date());
+  clockReadout.textContent = nowStr;
+  if (displayView === "clock") {
+    timerDisplay.textContent = nowStr;
+    document.title = `${nowStr} — CLOCK | AMPomodoro`;
+  }
 }
 
 function playChime() {
@@ -413,7 +426,65 @@ async function toggleFullscreen() {
   }
 }
 
+function pauseActiveLoop() {
+  isRunning = false;
+  clearInterval(intervalId);
+  intervalId = null;
+}
+
+function switchToTimerView() {
+  displayView = "timer";
+  render();
+}
+
+function switchToStopwatchView() {
+  displayView = "stopwatch";
+  pauseActiveLoop();
+  stopwatchSeconds = 0;
+  isRunning = true;
+  render();
+  intervalId = setInterval(() => {
+    stopwatchSeconds += 1;
+    render();
+  }, 1000);
+}
+
+function switchToClockView() {
+  displayView = "clock";
+  pauseActiveLoop();
+  render();
+  updateClock();
+}
+
 function render() {
+  appShell.classList.toggle("is-clock-view", displayView === "clock");
+  appShell.classList.toggle("is-stopwatch-view", displayView === "stopwatch");
+
+  if (displayView === "clock") {
+    const nowStr = formatClockHMS(new Date());
+    timerDisplay.textContent = nowStr;
+    document.title = `${nowStr} — CLOCK | AMPomodoro`;
+    appShell.classList.remove("is-running");
+    statusLabel.textContent = "CLOCK · TAP FOR TIMER";
+    startPauseBtn.textContent = "START";
+    startPauseBtn.classList.remove("is-active");
+    completedCount.textContent = String(completedPomodoros);
+    return;
+  }
+
+  if (displayView === "stopwatch") {
+    const swFormatted = formatSeconds(stopwatchSeconds);
+    timerDisplay.textContent = swFormatted;
+    document.title = `${swFormatted} — STOPWATCH | AMPomodoro`;
+    progressFill.style.width = "100%";
+    appShell.classList.toggle("is-running", isRunning);
+    statusLabel.textContent = isRunning ? "STOPWATCH · TAP FOR TIMER" : "STOPWATCH PAUSED";
+    startPauseBtn.textContent = isRunning ? "PAUSE" : "START";
+    startPauseBtn.classList.toggle("is-active", isRunning);
+    completedCount.textContent = String(completedPomodoros);
+    return;
+  }
+
   const total = DURATIONS[currentMode];
   const formatted = formatSeconds(remainingSeconds);
   timerDisplay.textContent = formatted;
@@ -436,14 +507,12 @@ function render() {
 }
 
 function pauseTimer() {
-  isRunning = false;
-  clearInterval(intervalId);
-  intervalId = null;
+  pauseActiveLoop();
   render();
 }
 
 function handleComplete() {
-  pauseTimer();
+  pauseActiveLoop();
   playChime();
 
   if (currentMode === "focus") {
@@ -458,10 +527,19 @@ function handleComplete() {
 
 function startTimer() {
   if (isRunning) return;
+  if (displayView === "clock") {
+    displayView = "timer";
+  }
   isRunning = true;
   render();
 
   intervalId = setInterval(() => {
+    if (displayView === "stopwatch") {
+      stopwatchSeconds += 1;
+      render();
+      return;
+    }
+
     if (remainingSeconds > 1) {
       remainingSeconds -= 1;
       render();
@@ -479,11 +557,69 @@ function toggleTimer() {
 }
 
 function setMode(mode) {
-  pauseTimer();
+  pauseActiveLoop();
+  displayView = "timer";
   currentMode = mode;
   remainingSeconds = DURATIONS[mode];
   render();
 }
+
+function beginHoldTimer() {
+  holdTriggered = false;
+  clearTimeout(holdTimeoutId);
+  holdTimeoutId = setTimeout(() => {
+    holdTriggered = true;
+    switchToClockView();
+  }, 450);
+}
+
+function cancelHoldTimer() {
+  clearTimeout(holdTimeoutId);
+  holdTimeoutId = null;
+}
+
+timerTapArea.addEventListener("pointerdown", () => {
+  beginHoldTimer();
+});
+
+timerTapArea.addEventListener("pointerup", () => {
+  cancelHoldTimer();
+});
+
+timerTapArea.addEventListener("pointerleave", () => {
+  cancelHoldTimer();
+});
+
+timerTapArea.addEventListener("pointercancel", () => {
+  cancelHoldTimer();
+});
+
+timerTapArea.addEventListener("click", () => {
+  if (holdTriggered) {
+    holdTriggered = false;
+    return;
+  }
+
+  if (displayView === "clock" || displayView === "stopwatch") {
+    pauseActiveLoop();
+    switchToTimerView();
+    return;
+  }
+
+  toggleTimer();
+});
+
+timerTapArea.addEventListener("dblclick", (event) => {
+  event.preventDefault();
+  cancelHoldTimer();
+  holdTriggered = false;
+  if (displayView === "stopwatch") {
+    pauseActiveLoop();
+    switchToTimerView();
+  } else {
+    switchToStopwatchView();
+  }
+});
 
 drawerToggleBtn.addEventListener("click", () => {
   clearTimeout(logoTapTimer);
@@ -527,16 +663,27 @@ clearHistoryBtn.addEventListener("click", () => {
   habitReadout.textContent = "HISTORY CLEARED";
 });
 
-timerTapArea.addEventListener("click", toggleTimer);
 startPauseBtn.addEventListener("click", toggleTimer);
 
 resetBtn.addEventListener("click", () => {
-  pauseTimer();
-  remainingSeconds = DURATIONS[currentMode];
+  pauseActiveLoop();
+  if (displayView === "stopwatch") {
+    stopwatchSeconds = 0;
+  } else {
+    displayView = "timer";
+    remainingSeconds = DURATIONS[currentMode];
+  }
   render();
 });
 
-skipBtn.addEventListener("click", handleComplete);
+skipBtn.addEventListener("click", () => {
+  if (displayView === "stopwatch") {
+    pauseActiveLoop();
+    switchToTimerView();
+    return;
+  }
+  handleComplete();
+});
 
 modeButtons.forEach((btn) => {
   btn.addEventListener("click", () => setMode(btn.dataset.mode));
