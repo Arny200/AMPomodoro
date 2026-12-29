@@ -21,9 +21,9 @@ const DAYS_TO_SHOW = 21;
 const STORAGE_KEY = "ampomodoro_session_matrix_v2";
 const THEME_KEY = "ampomodoro_theme_v1";
 const TIMES_KEY = "ampomodoro_custom_times_v1";
-const AMBIENT_KEY = "ampomodoro_ambient_music_v1";
+const LOFI_KEY = "ampomodoro_lofi_music_v1";
 
-let customTimes = loadCustomTimes(); // { workMin: 25, breakMin: 5 }
+let customTimes = loadCustomTimes();
 
 function getDurations() {
   const workSec = Math.max(1, Number(customTimes.workMin) || 25) * 60;
@@ -43,7 +43,7 @@ let stopwatchSeconds = 0;
 let isRunning = false;
 let completedPomodoros = 0;
 let soundEnabled = true;
-let ambientMusicEnabled = loadAmbientSetting(); // Off by default on first visit
+let lofiMusicEnabled = loadLofiSetting(); // Off by default on first visit
 let drawerOpen = false;
 let intervalId = null;
 let logoTapTimer = null;
@@ -52,11 +52,13 @@ let holdTriggered = false;
 let sessionHistory = loadHistory();
 let sceneAnimId = null;
 
-// Web Audio ambient soundscape state
-let ambientCtx = null;
-let ambientMasterGain = null;
-let ambientNodes = [];
-let ambientChordTimer = null;
+// Lofi hip-hop Web Audio engine
+let lofiCtx = null;
+let lofiMasterGain = null;
+let lofiFilter = null;
+let lofiLoopTimer = null;
+let lofiStep = 0;
+let activeLofiNodes = [];
 
 const appShell = document.querySelector(".app-shell");
 const drawerToggleBtn = document.getElementById("drawerToggleBtn");
@@ -71,9 +73,13 @@ const resetBtn = document.getElementById("resetBtn");
 const skipBtn = document.getElementById("skipBtn");
 const completedCount = document.getElementById("completedCount");
 const soundToggleBtn = document.getElementById("soundToggleBtn");
-const ambientMusicBtn = document.getElementById("ambientMusicBtn");
+const lofiMusicBtn = document.getElementById("lofiMusicBtn");
 const workMinutesInput = document.getElementById("workMinutesInput");
 const breakMinutesInput = document.getElementById("breakMinutesInput");
+const workDecBtn = document.getElementById("workDecBtn");
+const workIncBtn = document.getElementById("workIncBtn");
+const breakDecBtn = document.getElementById("breakDecBtn");
+const breakIncBtn = document.getElementById("breakIncBtn");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 const habitGrid = document.getElementById("habitGrid");
 const habitReadout = document.getElementById("habitReadout");
@@ -266,132 +272,330 @@ function animateThemeScene(t) {
   sceneAnimId = requestAnimationFrame(animateThemeScene);
 }
 
-/* Relaxing theme-tailored ambient music generator */
-function stopAmbientSoundscape() {
-  clearInterval(ambientChordTimer);
-  ambientChordTimer = null;
-  ambientNodes.forEach((node) => {
+/* Relaxing theme-tailored Lofi Hip-Hop synthesizer */
+const LOFI_THEMES = {
+  // Pure midnight monochrome Rhodes & dusty boom-bap
+  amoled: {
+    stepMs: 390,
+    filterHz: 950,
+    chords: [
+      [130.81, 155.56, 196.0, 233.08], // Cm7
+      [174.61, 207.65, 261.63, 311.13], // Fm7
+      [103.83, 130.81, 155.56, 196.0],  // Abmaj7
+      [116.54, 146.83, 174.61, 220.0],  // Bb7sus4
+    ],
+    bass: [65.41, 87.31, 51.91, 58.27],
+    leadNotes: [392.0, 466.16, 523.25, 392.0, 311.13],
+  },
+  // Dreamy late-night neon chillhop
+  ambience: {
+    stepMs: 380,
+    filterHz: 1180,
+    chords: [
+      [146.83, 174.61, 220.0, 261.63], // Dm7
+      [110.0, 130.81, 164.81, 196.0],  // Am7
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+      [98.0, 123.47, 146.83, 174.61],  // G7
+    ],
+    bass: [73.42, 55.0, 65.41, 49.0],
+    leadNotes: [440.0, 523.25, 587.33, 493.88, 392.0],
+  },
+  // Enchanted forest kalimba/Rhodes lofi
+  mystical: {
+    stepMs: 400,
+    filterHz: 1100,
+    chords: [
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [110.0, 130.81, 164.81, 220.0],  // Am9
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+      [123.47, 146.83, 185.0, 220.0],  // Bm7
+    ],
+    bass: [82.41, 55.0, 65.41, 61.74],
+    leadNotes: [493.88, 587.33, 659.25, 523.25, 392.0],
+  },
+  // Warm analog solar-drift lofi
+  space: {
+    stepMs: 410,
+    filterHz: 980,
+    chords: [
+      [110.0, 138.59, 164.81, 207.65], // Amaj7
+      [146.83, 185.0, 220.0, 277.18],  // Dmaj7
+      [123.47, 155.56, 185.0, 233.08], // B7sus4
+      [164.81, 207.65, 246.94, 311.13], // E6
+    ],
+    bass: [55.0, 73.42, 61.74, 82.41],
+    leadNotes: [415.3, 493.88, 554.37, 440.0, 369.99],
+  },
+  // Smooth pit-lane night-drive lofi groove
+  formula1: {
+    stepMs: 345,
+    filterHz: 1050,
+    chords: [
+      [116.54, 146.83, 174.61, 220.0], // Bbmaj7
+      [87.31, 103.83, 130.81, 155.56], // Fm7
+      [103.83, 130.81, 155.56, 196.0], // Abmaj7
+      [98.0, 116.54, 146.83, 174.61],  // Gm7
+    ],
+    bass: [58.27, 43.65, 51.91, 49.0],
+    leadNotes: [349.23, 440.0, 466.16, 392.0, 311.13],
+  },
+  // High-altitude cruising lofi
+  aviation: {
+    stepMs: 375,
+    filterHz: 1240,
+    chords: [
+      [138.59, 164.81, 207.65, 246.94], // C#m7
+      [185.0, 220.0, 277.18, 329.63],   // F#m7
+      [123.47, 155.56, 185.0, 233.08],  // Bmaj7
+      [164.81, 207.65, 246.94, 311.13], // Emaj7
+    ],
+    bass: [69.3, 92.5, 61.74, 82.41],
+    leadNotes: [415.3, 493.88, 622.25, 554.37, 440.0],
+  },
+};
+
+function stopLofiMusic() {
+  clearInterval(lofiLoopTimer);
+  lofiLoopTimer = null;
+  activeLofiNodes.forEach((n) => {
     try {
-      if (typeof node.stop === "function") node.stop();
-      if (typeof node.disconnect === "function") node.disconnect();
+      if (typeof n.stop === "function") n.stop();
+      if (typeof n.disconnect === "function") n.disconnect();
     } catch {
       // Ignore already stopped nodes
     }
   });
-  ambientNodes = [];
+  activeLofiNodes = [];
 }
 
-function startAmbientSoundscape(themeName) {
-  stopAmbientSoundscape();
-  if (!ambientMusicEnabled) return;
+function triggerLofiKick(ctx, dest, time) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(118, time);
+  osc.frequency.exponentialRampToValueAtTime(38, time + 0.14);
+
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(0.24, time + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
+
+  osc.connect(gain);
+  gain.connect(dest);
+  osc.start(time);
+  osc.stop(time + 0.24);
+}
+
+function triggerLofiSnare(ctx, dest, time) {
+  const bufferSize = Math.floor(ctx.sampleRate * 0.12);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i += 1) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+  }
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(1350, time);
+  filter.Q.setValueAtTime(0.9, time);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.065, time);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.11);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(dest);
+  noise.start(time);
+  noise.stop(time + 0.12);
+}
+
+function triggerLofiHat(ctx, dest, time, accent = false) {
+  const bufferSize = Math.floor(ctx.sampleRate * 0.045);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i += 1) {
+    data[i] = Math.random() * 2 - 1;
+  }
+
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+
+  const hp = ctx.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.setValueAtTime(6200, time);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(accent ? 0.032 : 0.016, time);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.04);
+
+  src.connect(hp);
+  hp.connect(gain);
+  gain.connect(dest);
+  src.start(time);
+  src.stop(time + 0.045);
+}
+
+function triggerRhodesChord(ctx, dest, time, freqs, durationSec) {
+  freqs.forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const sub = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    sub.type = "triangle";
+    osc.frequency.setValueAtTime(freq, time);
+    sub.frequency.setValueAtTime(freq, time);
+    osc.detune.setValueAtTime((idx - 1.5) * 5 + (Math.random() * 4 - 2), time);
+
+    const peak = 0.045 / freqs.length;
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(peak, time + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + durationSec);
+
+    osc.connect(gain);
+    sub.connect(gain);
+    gain.connect(dest);
+
+    osc.start(time);
+    sub.start(time);
+    osc.stop(time + durationSec + 0.02);
+    sub.stop(time + durationSec + 0.02);
+  });
+}
+
+function triggerLofiMelodyNote(ctx, dest, time, freq, durationSec) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(freq, time);
+
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(0.028, time + 0.025);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + durationSec);
+
+  osc.connect(gain);
+  gain.connect(dest);
+  osc.start(time);
+  osc.stop(time + durationSec + 0.02);
+}
+
+function startLofiMusic(themeName) {
+  stopLofiMusic();
+  if (!lofiMusicEnabled) return;
 
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!ambientCtx) ambientCtx = new AudioCtx();
-    if (ambientCtx.state === "suspended") {
-      ambientCtx.resume();
+    if (!lofiCtx) lofiCtx = new AudioCtx();
+    if (lofiCtx.state === "suspended") {
+      lofiCtx.resume();
     }
 
-    const now = ambientCtx.currentTime;
-    const master = ambientCtx.createGain();
-    master.gain.setValueAtTime(0.0001, now);
-    master.gain.exponentialRampToValueAtTime(0.055, now + 1.4);
-    master.connect(ambientCtx.destination);
-    ambientMasterGain = master;
+    const cfg = LOFI_THEMES[themeName] || LOFI_THEMES.mystical;
+    const now = lofiCtx.currentTime;
 
-    const themeConfigs = {
-      amoled: { type: "sine", freqs: [110, 164.81, 220], filterHz: 420, pulseMs: 6500 },
-      ambience: { type: "sine", freqs: [130.81, 196.0, 246.94, 329.63], filterHz: 680, pulseMs: 5200 },
-      mystical: { type: "triangle", freqs: [146.83, 220.0, 261.63, 329.63], filterHz: 620, pulseMs: 5600 },
-      space: { type: "sine", freqs: [98.0, 146.83, 196.0, 293.66], filterHz: 520, pulseMs: 6200 },
-      formula1: { type: "triangle", freqs: [82.41, 123.47, 164.81, 246.94], filterHz: 390, pulseMs: 4200 },
-      aviation: { type: "sine", freqs: [138.59, 207.65, 277.18, 349.23], filterHz: 740, pulseMs: 5800 },
+    const master = lofiCtx.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.linearRampToValueAtTime(0.68, now + 0.6);
+
+    const lp = lofiCtx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(cfg.filterHz, now);
+    lp.Q.setValueAtTime(0.8, now);
+
+    lp.connect(master);
+    master.connect(lofiCtx.destination);
+    lofiMasterGain = master;
+    lofiFilter = lp;
+    activeLofiNodes.push(master, lp);
+
+    // Subtle vinyl crackle bed
+    const crackleLen = lofiCtx.sampleRate * 2;
+    const crackleBuf = lofiCtx.createBuffer(1, crackleLen, lofiCtx.sampleRate);
+    const cData = crackleBuf.getChannelData(0);
+    for (let i = 0; i < crackleLen; i += 1) {
+      cData[i] = Math.random() > 0.996 ? (Math.random() * 2 - 1) * 0.25 : 0;
+    }
+    const crackleSrc = lofiCtx.createBufferSource();
+    crackleSrc.buffer = crackleBuf;
+    crackleSrc.loop = true;
+    const crackleGain = lofiCtx.createGain();
+    crackleGain.gain.setValueAtTime(0.04, now);
+    crackleSrc.connect(crackleGain);
+    crackleGain.connect(master);
+    crackleSrc.start(now);
+    activeLofiNodes.push(crackleSrc, crackleGain);
+
+    lofiStep = 0;
+    const stepSec = cfg.stepMs / 1000;
+
+    const tickGroove = () => {
+      if (!lofiMusicEnabled || !lofiCtx || !lofiFilter) return;
+      const tNow = lofiCtx.currentTime;
+      const bar = Math.floor(lofiStep / 8) % cfg.chords.length;
+      const beatInBar = lofiStep % 8;
+
+      // Chord at start of each 8-step bar
+      if (beatInBar === 0) {
+        triggerRhodesChord(lofiCtx, lofiFilter, tNow, cfg.chords[bar], stepSec * 7.6);
+        triggerLofiMelodyNote(lofiCtx, lofiFilter, tNow + stepSec * 0.25, cfg.bass[bar], stepSec * 3.5);
+      } else if (beatInBar === 5) {
+        triggerLofiMelodyNote(lofiCtx, lofiFilter, tNow, cfg.bass[bar] * 1.5, stepSec * 2.2);
+      }
+
+      // Boom-bap kick & snare pattern with subtle swing
+      const swingOffset = beatInBar % 2 === 1 ? stepSec * 0.12 : 0;
+      if (beatInBar === 0 || beatInBar === 3 || beatInBar === 6) {
+        triggerLofiKick(lofiCtx, lofiFilter, tNow + swingOffset);
+      }
+      if (beatInBar === 2 || beatInBar === 6) {
+        triggerLofiSnare(lofiCtx, lofiFilter, tNow + swingOffset);
+      }
+
+      // Soft hi-hat
+      triggerLofiHat(lofiCtx, lofiFilter, tNow + swingOffset, beatInBar % 2 === 0);
+
+      // Gentle lofi topline note on select steps
+      if (beatInBar === 1 || beatInBar === 4 || beatInBar === 7) {
+        const note = cfg.leadNotes[(lofiStep + bar) % cfg.leadNotes.length];
+        triggerLofiMelodyNote(lofiCtx, lofiFilter, tNow + swingOffset, note, stepSec * 1.6);
+      }
+
+      lofiStep += 1;
     };
 
-    const cfg = themeConfigs[themeName] || themeConfigs.mystical;
-    const lowpass = ambientCtx.createBiquadFilter();
-    lowpass.type = "lowpass";
-    lowpass.frequency.setValueAtTime(cfg.filterHz, now);
-    lowpass.Q.setValueAtTime(0.7, now);
-    lowpass.connect(master);
-
-    cfg.freqs.forEach((baseFreq, idx) => {
-      const osc = ambientCtx.createOscillator();
-      const padGain = ambientCtx.createGain();
-      osc.type = cfg.type;
-      osc.frequency.setValueAtTime(baseFreq, now);
-      osc.detune.setValueAtTime((idx - 1) * 4, now);
-
-      const perVoiceGain = 0.22 / cfg.freqs.length;
-      padGain.gain.setValueAtTime(perVoiceGain * 0.5, now);
-
-      // Slow breathing LFO per voice
-      const lfo = ambientCtx.createOscillator();
-      const lfoDepth = ambientCtx.createGain();
-      lfo.type = "sine";
-      lfo.frequency.setValueAtTime(0.06 + idx * 0.02, now);
-      lfoDepth.gain.setValueAtTime(perVoiceGain * 0.45, now);
-      lfo.connect(lfoDepth);
-      lfoDepth.connect(padGain.gain);
-
-      osc.connect(padGain);
-      padGain.connect(lowpass);
-
-      osc.start(now);
-      lfo.start(now);
-      ambientNodes.push(osc, lfo, padGain, lfoDepth);
-    });
-
-    // Subtle harmonic chime drift every few seconds
-    let step = 0;
-    ambientChordTimer = setInterval(() => {
-      if (!ambientMusicEnabled || !ambientCtx || !ambientMasterGain) return;
-      const tNow = ambientCtx.currentTime;
-      const noteFreq = cfg.freqs[step % cfg.freqs.length] * 2;
-      step += 1;
-
-      const bell = ambientCtx.createOscillator();
-      const bellGain = ambientCtx.createGain();
-      bell.type = "sine";
-      bell.frequency.setValueAtTime(noteFreq, tNow);
-
-      bellGain.gain.setValueAtTime(0.0001, tNow);
-      bellGain.gain.linearRampToValueAtTime(0.08, tNow + 0.6);
-      bellGain.gain.exponentialRampToValueAtTime(0.0001, tNow + 3.2);
-
-      bell.connect(bellGain);
-      bellGain.connect(lowpass);
-      bell.start(tNow);
-      bell.stop(tNow + 3.3);
-    }, cfg.pulseMs);
+    tickGroove();
+    lofiLoopTimer = setInterval(tickGroove, cfg.stepMs);
   } catch {
     // Ignore audio context errors if blocked
   }
 }
 
-function updateAmbientButtonUI() {
-  ambientMusicBtn.textContent = ambientMusicEnabled ? "ON" : "OFF";
-  ambientMusicBtn.setAttribute("aria-pressed", String(ambientMusicEnabled));
+function updateLofiButtonUI() {
+  lofiMusicBtn.textContent = lofiMusicEnabled ? "ON" : "OFF";
+  lofiMusicBtn.setAttribute("aria-pressed", String(lofiMusicEnabled));
 }
 
-function toggleAmbientMusic() {
-  ambientMusicEnabled = !ambientMusicEnabled;
+function toggleLofiMusic() {
+  lofiMusicEnabled = !lofiMusicEnabled;
   try {
-    localStorage.setItem(AMBIENT_KEY, String(ambientMusicEnabled));
+    localStorage.setItem(LOFI_KEY, String(lofiMusicEnabled));
   } catch {
     // Ignore storage errors
   }
-  updateAmbientButtonUI();
-  if (ambientMusicEnabled) {
-    startAmbientSoundscape(document.documentElement.getAttribute("data-theme") || DEFAULT_THEME);
+  updateLofiButtonUI();
+  if (lofiMusicEnabled) {
+    startLofiMusic(document.documentElement.getAttribute("data-theme") || DEFAULT_THEME);
   } else {
-    stopAmbientSoundscape();
+    stopLofiMusic();
   }
 }
 
-function loadAmbientSetting() {
+function loadLofiSetting() {
   try {
-    return localStorage.getItem(AMBIENT_KEY) === "true";
+    return localStorage.getItem(LOFI_KEY) === "true";
   } catch {
     return false;
   }
@@ -415,8 +619,8 @@ function applyTheme(themeValue) {
   } catch {
     // Ignore storage errors
   }
-  if (ambientMusicEnabled) {
-    startAmbientSoundscape(valid);
+  if (lofiMusicEnabled) {
+    startLofiMusic(valid);
   }
 }
 
@@ -757,6 +961,22 @@ function applyCustomTimeChanges() {
   render();
 }
 
+function stepWorkMinutes(delta) {
+  customTimes.workMin = Math.max(1, Math.min(180, customTimes.workMin + delta));
+  syncCustomTimeInputs();
+  applyCustomTimeChanges();
+}
+
+function stepBreakMinutes(delta) {
+  customTimes.breakMin = Math.max(1, Math.min(90, customTimes.breakMin + delta));
+  syncCustomTimeInputs();
+  applyCustomTimeChanges();
+}
+
+workDecBtn.addEventListener("click", () => stepWorkMinutes(-1));
+workIncBtn.addEventListener("click", () => stepWorkMinutes(1));
+breakDecBtn.addEventListener("click", () => stepBreakMinutes(-1));
+breakIncBtn.addEventListener("click", () => stepBreakMinutes(1));
 workMinutesInput.addEventListener("change", applyCustomTimeChanges);
 breakMinutesInput.addEventListener("change", applyCustomTimeChanges);
 
@@ -800,12 +1020,10 @@ timerTapArea.addEventListener("click", () => {
     return;
   }
 
-  // Single tap on clock stays on clock (long press returns to timer)
   if (displayView === "clock") {
     return;
   }
 
-  // Single tap on stopwatch starts/pauses stopwatch (double tap returns to timer)
   if (displayView === "stopwatch") {
     toggleTimer();
     return;
@@ -900,7 +1118,7 @@ soundToggleBtn.addEventListener("click", () => {
   soundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
 });
 
-ambientMusicBtn.addEventListener("click", toggleAmbientMusic);
+lofiMusicBtn.addEventListener("click", toggleLofiMusic);
 
 document.addEventListener("keydown", (event) => {
   if (event.code === "Escape") {
@@ -920,7 +1138,7 @@ document.addEventListener("keydown", (event) => {
 window.addEventListener("resize", resizeCanvases);
 resizeCanvases();
 syncCustomTimeInputs();
-updateAmbientButtonUI();
+updateLofiButtonUI();
 applyTheme(loadTheme());
 if (!sceneAnimId) {
   sceneAnimId = requestAnimationFrame(animateThemeScene);

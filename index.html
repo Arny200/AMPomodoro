@@ -2,7 +2,7 @@
 <html lang="en" data-theme="mystical">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>AMPomodoro</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -195,14 +195,22 @@
           </div>
 
           <div class="custom-times-row">
-            <label class="time-adjust-box">
+            <div class="time-adjust-box">
               <span class="stat-label">WORK (MIN)</span>
-              <input type="number" class="time-input" id="workMinutesInput" min="1" max="180" value="25" />
-            </label>
-            <label class="time-adjust-box">
+              <div class="stepper-control">
+                <button type="button" class="stepper-btn" id="workDecBtn" aria-label="Decrease work minutes">−</button>
+                <input type="number" class="time-input" id="workMinutesInput" min="1" max="180" value="25" />
+                <button type="button" class="stepper-btn" id="workIncBtn" aria-label="Increase work minutes">+</button>
+              </div>
+            </div>
+            <div class="time-adjust-box">
               <span class="stat-label">BREAK (MIN)</span>
-              <input type="number" class="time-input" id="breakMinutesInput" min="1" max="90" value="5" />
-            </label>
+              <div class="stepper-control">
+                <button type="button" class="stepper-btn" id="breakDecBtn" aria-label="Decrease break minutes">−</button>
+                <input type="number" class="time-input" id="breakMinutesInput" min="1" max="90" value="5" />
+                <button type="button" class="stepper-btn" id="breakIncBtn" aria-label="Increase break minutes">+</button>
+              </div>
+            </div>
           </div>
 
           <div class="action-row">
@@ -225,8 +233,8 @@
               <button class="ghost-pill" id="soundToggleBtn" type="button" aria-pressed="true">ENABLED</button>
             </div>
             <div class="stat-row">
-              <span class="stat-label">AMBIENT MUSIC</span>
-              <button class="ghost-pill" id="ambientMusicBtn" type="button" aria-pressed="false">OFF</button>
+              <span class="stat-label">LOFI MUSIC</span>
+              <button class="ghost-pill" id="lofiMusicBtn" type="button" aria-pressed="false">OFF</button>
             </div>
             <div class="stat-row">
               <span class="stat-label">THEME</span>
