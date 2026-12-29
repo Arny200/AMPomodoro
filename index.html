@@ -53,24 +53,35 @@
     <div class="theme-ambient f1-layer" aria-hidden="true">
       <canvas id="f1Canvas" class="theme-canvas"></canvas>
       <span class="nebula nebula-crimson"></span>
+      <span class="nebula nebula-f1-ember"></span>
       <svg class="f1-overlay-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
         <defs>
-          <linearGradient id="f1ApexGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#ef4444" stop-opacity="0.45" />
-            <stop offset="55%" stop-color="#f97316" stop-opacity="0.18" />
-            <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+          <linearGradient id="f1ApexGrad" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stop-color="#dc2626" stop-opacity="0.15" />
+            <stop offset="50%" stop-color="#ef4444" stop-opacity="0.65" />
+            <stop offset="100%" stop-color="#fb923c" stop-opacity="0.85" />
           </linearGradient>
         </defs>
-        <path d="M120,740 C360,520 620,660 880,410 C1120,180 1320,250 1510,130"
-              fill="none" stroke="url(#f1ApexGrad)" stroke-width="3" stroke-dasharray="14 10" />
-        <path d="M160,790 C420,585 670,715 925,465 C1155,240 1345,305 1530,190"
-              fill="none" stroke="rgba(248, 113, 113, 0.14)" stroke-width="1.4" />
-        <g transform="translate(1240, 690) skewX(-24)" opacity="0.28">
-          <rect x="0" y="0" width="12" height="12" fill="#f87171" />
-          <rect x="24" y="0" width="12" height="12" fill="#f87171" />
-          <rect x="48" y="0" width="12" height="12" fill="#f87171" />
-          <rect x="12" y="12" width="12" height="12" fill="#f87171" />
-          <rect x="36" y="12" width="12" height="12" fill="#f87171" />
+        <!-- Racing line & telemetry contour -->
+        <path d="M110,760 C340,560 560,670 810,455 C1045,255 1255,310 1490,145"
+              fill="none" stroke="rgba(255, 255, 255, 0.08)" stroke-width="18" stroke-linecap="round" />
+        <path class="f1-racing-line"
+              d="M110,760 C340,560 560,670 810,455 C1045,255 1255,310 1490,145"
+              fill="none" stroke="url(#f1ApexGrad)" stroke-width="2.8" stroke-dasharray="28 14" stroke-linecap="round" />
+        <!-- Minimalist start-light / sector pods in upper left -->
+        <g transform="translate(120, 148)" opacity="0.72">
+          <circle cx="0" cy="0" r="5" fill="#ef4444" />
+          <circle cx="22" cy="0" r="5" fill="#ef4444" />
+          <circle cx="44" cy="0" r="5" fill="#f97316" />
+          <circle cx="66" cy="0" r="5" fill="#fca5a5" opacity="0.55" />
+        </g>
+        <!-- Angled checkered finish accent -->
+        <g transform="translate(1265, 710) skewX(-24)" opacity="0.26">
+          <rect x="0" y="0" width="11" height="11" fill="#f87171" />
+          <rect x="22" y="0" width="11" height="11" fill="#f87171" />
+          <rect x="44" y="0" width="11" height="11" fill="#f87171" />
+          <rect x="11" y="11" width="11" height="11" fill="#f87171" />
+          <rect x="33" y="11" width="11" height="11" fill="#f87171" />
         </g>
       </svg>
     </div>
@@ -82,27 +93,23 @@
       <svg class="aviation-overlay-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="flightPathGrad" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.08" />
-            <stop offset="55%" stop-color="#7dd3fc" stop-opacity="0.38" />
-            <stop offset="100%" stop-color="#fde68a" stop-opacity="0.55" />
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.12" />
+            <stop offset="55%" stop-color="#7dd3fc" stop-opacity="0.45" />
+            <stop offset="100%" stop-color="#fde68a" stop-opacity="0.75" />
           </linearGradient>
         </defs>
-        <path d="M80,760 Q680,470 1480,170"
-              fill="none" stroke="url(#flightPathGrad)" stroke-width="1.8" stroke-dasharray="8 8" />
-        <!-- Swept-wing jet silhouette -->
-        <g transform="translate(1190, 275) rotate(-19)" opacity="0.42">
-          <path d="M-95,0 L35,-8 L88,-42 L102,-42 L74,-6 L112,0 L74,6 L102,42 L88,42 L35,8 L-95,0 Z"
-                fill="#bae6fd" />
-          <path d="M-78,0 L-108,-26 L-96,-26 L-62,0 L-96,26 L-108,26 Z"
-                fill="#7dd3fc" />
+        <!-- Flight corridor & waypoint beacon -->
+        <path d="M90,765 Q710,475 1495,165"
+              fill="none" stroke="url(#flightPathGrad)" stroke-width="2" stroke-dasharray="10 9" />
+        <g transform="translate(1495, 165)">
+          <circle cx="0" cy="0" r="6" fill="#fde68a" opacity="0.85" />
+          <circle class="beacon-pulse" cx="0" cy="0" r="18" fill="none" stroke="#7dd3fc" stroke-width="1.2" opacity="0.55" />
         </g>
-        <!-- Altitude / heading ticks -->
-        <g stroke="rgba(125, 211, 252, 0.22)" stroke-width="1">
-          <line x1="120" y1="150" x2="120" y2="168" />
-          <line x1="440" y1="150" x2="440" y2="164" />
-          <line x1="760" y1="150" x2="760" y2="168" />
-          <line x1="1080" y1="150" x2="1080" y2="164" />
-          <line x1="1400" y1="150" x2="1400" y2="168" />
+        <!-- Subtle artificial-horizon / compass arc -->
+        <g transform="translate(800, 450)" opacity="0.16">
+          <circle cx="0" cy="0" r="320" fill="none" stroke="#7dd3fc" stroke-width="1" stroke-dasharray="4 10" />
+          <line x1="-355" y1="0" x2="-332" y2="0" stroke="#bae6fd" stroke-width="1.4" />
+          <line x1="332" y1="0" x2="355" y2="0" stroke="#bae6fd" stroke-width="1.4" />
         </g>
       </svg>
     </div>
@@ -209,6 +216,29 @@
               <span class="legend-box lvl-3"></span>
               <span class="eyebrow">MORE</span>
             </div>
+          </div>
+        </section>
+
+        <!-- Other websites quick-launch buttons -->
+        <section class="sites-section" aria-label="Other websites">
+          <span class="eyebrow">OTHER WEBSITES</span>
+          <div class="sites-grid">
+            <a class="site-btn" href="https://aeroam.onrender.com" target="_blank" rel="noopener noreferrer">
+              <span>AEROAM</span>
+              <span class="site-arrow">↗</span>
+            </a>
+            <a class="site-btn" href="https://amphotography.onrender.com" target="_blank" rel="noopener noreferrer">
+              <span>AM PHOTOGRAPHY</span>
+              <span class="site-arrow">↗</span>
+            </a>
+            <a class="site-btn" href="https://arnold-mathew-portfolio.onrender.com" target="_blank" rel="noopener noreferrer">
+              <span>PORTFOLIO</span>
+              <span class="site-arrow">↗</span>
+            </a>
+            <a class="site-btn" href="https://amweather.onrender.com" target="_blank" rel="noopener noreferrer">
+              <span>AM WEATHER</span>
+              <span class="site-arrow">↗</span>
+            </a>
           </div>
         </section>
 

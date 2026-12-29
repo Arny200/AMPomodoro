@@ -74,20 +74,20 @@ const spaceState = {
 };
 
 const f1State = {
-  streaks: Array.from({ length: 22 }, (_, i) => ({
-    y: ((i * 47 + 13) % 100) / 100,
-    len: 70 + ((i * 59) % 160),
-    speed: 0.00045 + (i % 5) * 0.00018,
+  streaks: Array.from({ length: 28 }, (_, i) => ({
+    y: ((i * 37 + 9) % 100) / 100,
+    len: 90 + ((i * 67) % 190),
+    speed: 0.0006 + (i % 5) * 0.00022,
     phase: i * 1.1,
-    hot: i % 4 === 0,
+    hot: i % 3 === 0,
   })),
 };
 
 const aviationState = {
-  waypoints: Array.from({ length: 65 }, (_, i) => ({
+  waypoints: Array.from({ length: 55 }, (_, i) => ({
     x: ((i * 83 + 11) % 1000) / 1000,
     y: ((i * 61 + 23) % 1000) / 1000,
-    r: i % 12 === 0 ? 1.7 : 0.8 + (i % 3) * 0.35,
+    r: i % 11 === 0 ? 1.8 : 0.8 + (i % 3) * 0.35,
     driftX: 0.00004 + (i % 3) * 0.00002,
     phase: i * 0.6,
   })),
@@ -111,22 +111,37 @@ function drawSpaceScene(ctx, w, h, t) {
 
 function drawF1Scene(ctx, w, h, t) {
   ctx.clearRect(0, 0, w, h);
+  // Subtle perspective grid lines
+  ctx.save();
+  ctx.strokeStyle = "rgba(248, 113, 113, 0.055)";
+  ctx.lineWidth = 1;
+  const spacing = 72;
+  const offset = (t * 0.04) % spacing;
+  for (let x = -spacing + offset; x < w + spacing; x += spacing) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x - h * 0.14, h);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // High-speed slipstream streaks
   f1State.streaks.forEach((s) => {
-    const sx = (((s.x + t * s.speed) % 1.25) - 0.15) * w;
+    const sx = (((s.x + t * s.speed) % 1.3) - 0.18) * w;
     const sy = s.y * h;
-    const alpha = 0.14 + 0.22 * (0.5 + 0.5 * Math.sin(t * 0.003 + s.phase));
+    const alpha = 0.16 + 0.24 * (0.5 + 0.5 * Math.sin(t * 0.0032 + s.phase));
     const grad = ctx.createLinearGradient(sx, sy, sx + s.len, sy);
     if (s.hot) {
       grad.addColorStop(0, "transparent");
-      grad.addColorStop(0.75, `rgba(239, 68, 68, ${alpha})`);
-      grad.addColorStop(1, "transparent");
+      grad.addColorStop(0.7, `rgba(239, 68, 68, ${alpha})`);
+      grad.addColorStop(1, "rgba(251, 146, 60, 0.05)");
     } else {
       grad.addColorStop(0, "transparent");
-      grad.addColorStop(0.75, `rgba(252, 165, 165, ${alpha * 0.65})`);
+      grad.addColorStop(0.75, `rgba(254, 202, 202, ${alpha * 0.55})`);
       grad.addColorStop(1, "transparent");
     }
     ctx.strokeStyle = grad;
-    ctx.lineWidth = s.hot ? 2 : 1.1;
+    ctx.lineWidth = s.hot ? 2.1 : 1.1;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.lineTo(sx + s.len, sy);
@@ -136,18 +151,70 @@ function drawF1Scene(ctx, w, h, t) {
 
 function drawAviationScene(ctx, w, h, t) {
   ctx.clearRect(0, 0, w, h);
+
+  // Waypoints & altitude stars
   aviationState.waypoints.forEach((pt) => {
     const px = ((pt.x + t * pt.driftX) % 1) * w;
     const py = pt.y * h;
-    const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 0.002 + pt.phase));
+    const alpha = 0.22 + 0.45 * (0.5 + 0.5 * Math.sin(t * 0.002 + pt.phase));
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = pt.r > 1.5 ? "#fde68a" : "#7dd3fc";
+    ctx.fillStyle = pt.r > 1.6 ? "#fde68a" : "#7dd3fc";
     ctx.beginPath();
     ctx.arc(px, py, pt.r, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   });
+
+  // Aircraft climbing along a smooth flight path
+  const progress = ((t * 0.000045) % 1.15) - 0.08;
+  const p0x = w * 0.08;
+  const p0y = h * 0.84;
+  const p1x = w * 0.52;
+  const p1y = h * 0.46;
+  const p2x = w * 0.94;
+  const p2y = h * 0.18;
+
+  const inv = 1 - progress;
+  const ax = inv * inv * p0x + 2 * inv * progress * p1x + progress * progress * p2x;
+  const ay = inv * inv * p0y + 2 * inv * progress * p1y + progress * progress * p2y;
+  const dx = 2 * inv * (p1x - p0x) + 2 * progress * (p2x - p1x);
+  const dy = 2 * inv * (p1y - p0y) + 2 * progress * (p2y - p1y);
+  const angle = Math.atan2(dy, dx);
+
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.rotate(angle);
+
+  // Soft contrail behind tail
+  const trail = ctx.createLinearGradient(-150, 0, -14, 0);
+  trail.addColorStop(0, "rgba(186, 230, 253, 0)");
+  trail.addColorStop(1, "rgba(224, 242, 254, 0.35)");
+  ctx.strokeStyle = trail;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-150, 0);
+  ctx.lineTo(-14, 0);
+  ctx.stroke();
+
+  // Jet fuselage, swept wings & tailplane
+  ctx.fillStyle = "rgba(224, 242, 254, 0.68)";
+  ctx.beginPath();
+  ctx.moveTo(22, 0);
+  ctx.lineTo(-8, -3.5);
+  ctx.lineTo(-22, -17);
+  ctx.lineTo(-16, -3);
+  ctx.lineTo(-24, -1.5);
+  ctx.lineTo(-30, -9);
+  ctx.lineTo(-25, 0);
+  ctx.lineTo(-30, 9);
+  ctx.lineTo(-24, 1.5);
+  ctx.lineTo(-16, 3);
+  ctx.lineTo(-22, 17);
+  ctx.lineTo(-8, 3.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 function resizeCanvases() {

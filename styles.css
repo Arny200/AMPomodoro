@@ -219,22 +219,15 @@ body {
 [data-theme="formula1"] .f1-layer {
   opacity: 1;
   background:
-    radial-gradient(ellipse at 16% 80%, rgba(220, 38, 38, 0.26) 0%, transparent 52%),
-    radial-gradient(ellipse at 82% 22%, rgba(249, 115, 22, 0.16) 0%, transparent 55%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.015) 0px,
-      rgba(255, 255, 255, 0.015) 1px,
-      transparent 1px,
-      transparent 48px
-    ),
-    linear-gradient(180deg, #070506 0%, #110709 55%, #060405 100%);
+    radial-gradient(ellipse at 18% 82%, rgba(220, 38, 38, 0.28) 0%, transparent 52%),
+    radial-gradient(ellipse at 84% 20%, rgba(249, 115, 22, 0.18) 0%, transparent 55%),
+    linear-gradient(180deg, #070506 0%, #120709 55%, #060405 100%);
 }
 
 [data-theme="aviation"] .aviation-layer {
   opacity: 1;
   background:
-    radial-gradient(ellipse at 76% 24%, rgba(56, 189, 248, 0.22) 0%, transparent 52%),
+    radial-gradient(ellipse at 76% 24%, rgba(56, 189, 248, 0.24) 0%, transparent 52%),
     radial-gradient(ellipse at 24% 82%, rgba(14, 116, 144, 0.22) 0%, transparent 55%),
     linear-gradient(180deg, #030912 0%, #071629 55%, #040d19 100%);
 }
@@ -247,6 +240,25 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.f1-racing-line {
+  animation: dashFlow 7s linear infinite;
+}
+
+@keyframes dashFlow {
+  to { stroke-dashoffset: -126; }
+}
+
+.beacon-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beaconPing 2.8s ease-out infinite;
+}
+
+@keyframes beaconPing {
+  0% { transform: scale(0.7); opacity: 0.7; }
+  100% { transform: scale(1.9); opacity: 0; }
 }
 
 .nebula {
@@ -279,7 +291,16 @@ body {
   height: 46vw;
   bottom: -16vw;
   left: -10vw;
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.48), transparent 72%);
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.5), transparent 72%);
+}
+
+.nebula-f1-ember {
+  width: 38vw;
+  height: 38vw;
+  top: -12vw;
+  right: -8vw;
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.34), transparent 72%);
+  animation-delay: -8s;
 }
 
 .nebula-sky {
@@ -287,7 +308,7 @@ body {
   height: 46vw;
   top: -14vw;
   right: -8vw;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.42), transparent 72%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.44), transparent 72%);
   animation-delay: -7s;
 }
 
@@ -879,6 +900,53 @@ body {
 .legend-box.lvl-1 { background-color: var(--box-low); }
 .legend-box.lvl-2 { background-color: var(--box-mid); }
 .legend-box.lvl-3 { background-color: var(--box-high); }
+
+/* Other websites quick-launch buttons */
+.sites-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sites-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.site-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-popover);
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  transition:
+    border-color 240ms var(--ease-fluid),
+    background-color 240ms var(--ease-fluid),
+    color 240ms var(--ease-fluid),
+    transform 220ms var(--ease-fluid);
+}
+
+.site-btn:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.site-arrow {
+  color: var(--accent);
+  font-size: 0.78rem;
+}
 
 /* Stats & controls rows */
 .bento-stats {
