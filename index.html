@@ -64,9 +64,18 @@
         </div>
 
         <div class="mode-group" role="tablist" aria-label="Pomodoro modes">
-          <button class="display-btn mode-btn is-active" data-mode="focus" role="tab" aria-selected="true">FOCUS</button>
-          <button class="display-btn mode-btn" data-mode="shortBreak" role="tab" aria-selected="false">SHORT</button>
-          <button class="display-btn mode-btn" data-mode="longBreak" role="tab" aria-selected="false">LONG</button>
+          <div class="mode-item">
+            <span class="mode-caption">DEEP WORK</span>
+            <button class="display-btn mode-btn is-active" data-mode="focus" role="tab" aria-selected="true">FOCUS</button>
+          </div>
+          <div class="mode-item">
+            <span class="mode-caption">QUICK PAUSE</span>
+            <button class="display-btn mode-btn" data-mode="shortBreak" role="tab" aria-selected="false">SHORT</button>
+          </div>
+          <div class="mode-item">
+            <span class="mode-caption">DEEP REST</span>
+            <button class="display-btn mode-btn" data-mode="longBreak" role="tab" aria-selected="false">LONG</button>
+          </div>
         </div>
 
         <div class="action-row">
@@ -116,10 +125,6 @@
           <div class="stat-row">
             <span class="stat-label">CYCLE TARGET</span>
             <span class="stat-value">4</span>
-          </div>
-          <div class="stat-row">
-            <span class="stat-label">INTERVALS</span>
-            <span class="stat-value">25M / 5M / 15M</span>
           </div>
           <div class="stat-row">
             <span class="stat-label">CHIME</span>
