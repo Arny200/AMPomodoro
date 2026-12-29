@@ -12,11 +12,87 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Subtle ambient background layer (active on Mystical theme) -->
-    <div class="theme-ambient" aria-hidden="true">
+    <!-- Ambience glow layer -->
+    <div class="theme-ambient ambience-layer" aria-hidden="true">
       <span class="orb orb-cyan"></span>
       <span class="orb orb-violet"></span>
       <span class="orb orb-teal"></span>
+      <span class="spores"></span>
+    </div>
+
+    <!-- Mystical Avatar forest scene (weeping willow, glowing tendrils, roots & woodsprites) -->
+    <div class="theme-ambient mystical-layer" aria-hidden="true">
+      <svg class="forest-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#050414" />
+            <stop offset="52%" stop-color="#081238" />
+            <stop offset="100%" stop-color="#04192e" />
+          </linearGradient>
+          <linearGradient id="willowGlow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f5d0fe" stop-opacity="0.72" />
+            <stop offset="45%" stop-color="#c084fc" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.04" />
+          </linearGradient>
+          <linearGradient id="rootGlow" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.15" />
+            <stop offset="50%" stop-color="#67e8f9" stop-opacity="0.7" />
+            <stop offset="100%" stop-color="#a855f7" stop-opacity="0.2" />
+          </linearGradient>
+          <radialGradient id="canopyJelly" cx="50%" cy="35%" r="55%">
+            <stop offset="0%" stop-color="#f3e8ff" stop-opacity="0.65" />
+            <stop offset="55%" stop-color="#c084fc" stop-opacity="0.24" />
+            <stop offset="100%" stop-color="#3b0764" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <rect width="1600" height="900" fill="url(#skyGrad)" />
+
+        <!-- Upper bioluminescent medusa / canopy bell -->
+        <ellipse cx="260" cy="135" rx="230" ry="115" fill="url(#canopyJelly)" />
+        <path d="M90,150 Q260,55 430,150 Q260,175 90,150 Z" fill="#e879f9" fill-opacity="0.16" />
+        <path d="M140,152 C125,250 110,330 92,410 M195,155 C185,260 178,350 165,445 M255,157 C252,275 250,375 245,480 M315,155 C325,265 338,355 352,435 M370,152 C390,245 412,320 432,390"
+              fill="none" stroke="#e9d5ff" stroke-opacity="0.26" stroke-width="1.6" />
+
+        <!-- Distant glowing mushrooms & waterfalls -->
+        <g fill="#22d3ee" fill-opacity="0.22">
+          <ellipse cx="540" cy="650" rx="34" ry="12" />
+          <rect x="536" y="650" width="8" height="45" rx="4" />
+          <ellipse cx="615" cy="668" rx="22" ry="8" />
+          <rect x="612" y="668" width="6" height="30" rx="3" />
+          <ellipse cx="1180" cy="640" rx="42" ry="14" />
+          <rect x="1176" y="640" width="9" height="52" rx="4" />
+        </g>
+
+        <!-- Centerpiece glowing weeping willow -->
+        <g class="willow-sway">
+          <!-- Luminous hanging tendrils -->
+          <path d="M670,250 L670,650 M692,235 L692,670 M715,210 L715,690 M740,185 L740,700 M768,165 L768,710 M796,175 L796,695 M824,205 L824,675 M852,240 L852,650 M930,260 L930,630 M958,255 L958,645 M986,265 L986,635 M1014,285 L1014,620 M1220,470 L1220,670 M1245,475 L1245,675 M1270,480 L1270,665"
+                stroke="url(#willowGlow)" stroke-width="5" stroke-linecap="round" />
+
+          <!-- Dark organic branches & trunk -->
+          <path d="M775,735 C772,610 765,480 755,340 C745,255 720,210 655,255 C625,275 605,310 595,340 M762,360 C725,315 690,305 660,340 M772,330 C795,255 835,220 890,265 C925,292 955,340 970,385 M835,255 C885,245 940,260 1015,295 M925,495 C1020,475 1135,465 1275,485"
+                fill="none" stroke="#050714" stroke-width="14" stroke-linecap="round" />
+
+          <!-- Bioluminescent roots along lower ground -->
+          <path d="M768,735 C710,750 630,765 535,785 M774,738 C735,768 690,795 625,820 M780,740 C775,780 772,815 765,850 M786,738 C835,768 890,795 965,825 M792,735 C865,752 955,768 1060,790"
+                fill="none" stroke="url(#rootGlow)" stroke-width="3.2" stroke-linecap="round" />
+        </g>
+
+        <!-- Foreground silhouette foliage & glowing fronds -->
+        <path d="M0,900 L0,620 C90,640 175,695 250,775 C325,725 415,710 510,745 L510,900 Z" fill="#030510" />
+        <path d="M1600,900 L1600,520 C1490,565 1390,645 1315,755 C1245,730 1175,735 1110,775 L1110,900 Z" fill="#030510" />
+
+        <!-- Floating glowing woodsprites -->
+        <g fill="#e0f2fe">
+          <circle cx="440" cy="420" r="3" opacity="0.85" />
+          <circle cx="590" cy="390" r="2.2" opacity="0.7" />
+          <circle cx="885" cy="360" r="2.6" opacity="0.8" />
+          <circle cx="1065" cy="410" r="2.2" opacity="0.65" />
+          <circle cx="1140" cy="310" r="3.2" opacity="0.85" />
+          <circle cx="720" cy="520" r="2" opacity="0.6" />
+        </g>
+      </svg>
       <span class="spores"></span>
     </div>
 
@@ -157,6 +233,10 @@
                 <li class="dropdown-option is-selected" role="option" aria-selected="true" data-value="amoled">
                   <span>AMOLED</span>
                   <span class="option-mark">ACTIVE</span>
+                </li>
+                <li class="dropdown-option" role="option" aria-selected="false" data-value="ambience">
+                  <span>AMBIENCE</span>
+                  <span class="option-mark"></span>
                 </li>
                 <li class="dropdown-option" role="option" aria-selected="false" data-value="mystical">
                   <span>MYSTICAL</span>
