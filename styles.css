@@ -133,6 +133,17 @@
 }
 
 html,
+body,
+button,
+a,
+input,
+[role="button"],
+[role="option"],
+[role="tab"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
 body {
   margin: 0;
   padding: 0;
@@ -1475,3 +1486,4 @@ body {
   border-radius: 6px;
   background-color: rgba(255, 255, 255, 0.03);
 }
+
