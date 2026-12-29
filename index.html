@@ -1,0 +1,106 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="amoled">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMPomodoro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">AMPomodoro</span>
+      </div>
+
+      <div class="topbar-center">
+        <span class="eyebrow">FOCUS SESSION</span>
+        <h1 class="page-title">Timer</h1>
+      </div>
+
+      <div class="topbar-right">
+        <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+        <span class="mono-time" id="clockReadout">--:--:--</span>
+        <span class="eyebrow">LOCAL</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="hero-meta">
+        <span class="eyebrow">INTERVAL CONTROL</span>
+        <h2 class="section-heading">Focus &amp; Recovery</h2>
+        <p class="subtitle">Minimalist AMOLED session timer inspired by AeroAM.</p>
+      </section>
+
+      <section class="controls-bar" aria-label="Session modes and theme">
+        <div class="mode-group" role="tablist" aria-label="Pomodoro modes">
+          <button class="btn mode-btn is-active" data-mode="focus" role="tab" aria-selected="true">Focus</button>
+          <button class="btn mode-btn" data-mode="shortBreak" role="tab" aria-selected="false">Short Break</button>
+          <button class="btn mode-btn" data-mode="longBreak" role="tab" aria-selected="false">Long Break</button>
+        </div>
+
+        <div class="theme-control">
+          <label for="themeSelect" class="eyebrow">THEME</label>
+          <select id="themeSelect" class="select-input">
+            <option value="amoled" selected>AMOLED</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="bento-grid">
+        <article class="card timer-card">
+          <div class="card-top">
+            <span class="eyebrow" id="modeEyebrow">FOCUS INTERVAL</span>
+            <span class="badge" id="sessionBadge">STANDBY</span>
+          </div>
+
+          <div class="timer-display" id="timerDisplay">25:00</div>
+
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+
+          <div class="action-row">
+            <button class="btn btn-primary" id="startPauseBtn">Start</button>
+            <button class="btn" id="resetBtn">Reset</button>
+            <button class="btn" id="skipBtn">Skip</button>
+          </div>
+        </article>
+
+        <article class="card side-card">
+          <div class="card-top">
+            <span class="eyebrow">TELEMETRY</span>
+            <span class="eyebrow">CYCLE</span>
+          </div>
+
+          <div class="stat-list">
+            <div class="stat-row">
+              <span class="stat-label">Completed pomodoros</span>
+              <span class="stat-value" id="completedCount">0</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Target before long break</span>
+              <span class="stat-value">4</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Focus / Short / Long</span>
+              <span class="stat-value">25m / 5m / 15m</span>
+            </div>
+          </div>
+
+          <div class="sound-toggle-row">
+            <span class="stat-label">Completion chime</span>
+            <button class="btn btn-compact" id="soundToggleBtn" aria-pressed="true">Enabled</button>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
