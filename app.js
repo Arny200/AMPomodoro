@@ -1,10 +1,4 @@
-﻿const DURATIONS = {
-  focus: 25 * 60,
-  shortBreak: 5 * 60,
-  longBreak: 15 * 60,
-};
-
-const MODE_LABELS = {
+﻿const MODE_LABELS = {
   focus: "FOCUS",
   shortBreak: "SHORT BREAK",
   longBreak: "LONG BREAK",
@@ -26,15 +20,30 @@ const DEFAULT_THEME = "mystical";
 const DAYS_TO_SHOW = 21;
 const STORAGE_KEY = "ampomodoro_session_matrix_v2";
 const THEME_KEY = "ampomodoro_theme_v1";
+const TIMES_KEY = "ampomodoro_custom_times_v1";
+const AMBIENT_KEY = "ampomodoro_ambient_music_v1";
+
+let customTimes = loadCustomTimes(); // { workMin: 25, breakMin: 5 }
+
+function getDurations() {
+  const workSec = Math.max(1, Number(customTimes.workMin) || 25) * 60;
+  const breakSec = Math.max(1, Number(customTimes.breakMin) || 5) * 60;
+  return {
+    focus: workSec,
+    shortBreak: breakSec,
+    longBreak: breakSec * 3,
+  };
+}
 
 // Display modes: "timer" | "stopwatch" | "clock"
 let displayView = "timer";
 let currentMode = "focus";
-let remainingSeconds = DURATIONS[currentMode];
+let remainingSeconds = getDurations().focus;
 let stopwatchSeconds = 0;
 let isRunning = false;
 let completedPomodoros = 0;
 let soundEnabled = true;
+let ambientMusicEnabled = loadAmbientSetting(); // Off by default on first visit
 let drawerOpen = false;
 let intervalId = null;
 let logoTapTimer = null;
@@ -42,6 +51,12 @@ let holdTimeoutId = null;
 let holdTriggered = false;
 let sessionHistory = loadHistory();
 let sceneAnimId = null;
+
+// Web Audio ambient soundscape state
+let ambientCtx = null;
+let ambientMasterGain = null;
+let ambientNodes = [];
+let ambientChordTimer = null;
 
 const appShell = document.querySelector(".app-shell");
 const drawerToggleBtn = document.getElementById("drawerToggleBtn");
@@ -56,6 +71,9 @@ const resetBtn = document.getElementById("resetBtn");
 const skipBtn = document.getElementById("skipBtn");
 const completedCount = document.getElementById("completedCount");
 const soundToggleBtn = document.getElementById("soundToggleBtn");
+const ambientMusicBtn = document.getElementById("ambientMusicBtn");
+const workMinutesInput = document.getElementById("workMinutesInput");
+const breakMinutesInput = document.getElementById("breakMinutesInput");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 const habitGrid = document.getElementById("habitGrid");
 const habitReadout = document.getElementById("habitReadout");
@@ -248,6 +266,137 @@ function animateThemeScene(t) {
   sceneAnimId = requestAnimationFrame(animateThemeScene);
 }
 
+/* Relaxing theme-tailored ambient music generator */
+function stopAmbientSoundscape() {
+  clearInterval(ambientChordTimer);
+  ambientChordTimer = null;
+  ambientNodes.forEach((node) => {
+    try {
+      if (typeof node.stop === "function") node.stop();
+      if (typeof node.disconnect === "function") node.disconnect();
+    } catch {
+      // Ignore already stopped nodes
+    }
+  });
+  ambientNodes = [];
+}
+
+function startAmbientSoundscape(themeName) {
+  stopAmbientSoundscape();
+  if (!ambientMusicEnabled) return;
+
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!ambientCtx) ambientCtx = new AudioCtx();
+    if (ambientCtx.state === "suspended") {
+      ambientCtx.resume();
+    }
+
+    const now = ambientCtx.currentTime;
+    const master = ambientCtx.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.exponentialRampToValueAtTime(0.055, now + 1.4);
+    master.connect(ambientCtx.destination);
+    ambientMasterGain = master;
+
+    const themeConfigs = {
+      amoled: { type: "sine", freqs: [110, 164.81, 220], filterHz: 420, pulseMs: 6500 },
+      ambience: { type: "sine", freqs: [130.81, 196.0, 246.94, 329.63], filterHz: 680, pulseMs: 5200 },
+      mystical: { type: "triangle", freqs: [146.83, 220.0, 261.63, 329.63], filterHz: 620, pulseMs: 5600 },
+      space: { type: "sine", freqs: [98.0, 146.83, 196.0, 293.66], filterHz: 520, pulseMs: 6200 },
+      formula1: { type: "triangle", freqs: [82.41, 123.47, 164.81, 246.94], filterHz: 390, pulseMs: 4200 },
+      aviation: { type: "sine", freqs: [138.59, 207.65, 277.18, 349.23], filterHz: 740, pulseMs: 5800 },
+    };
+
+    const cfg = themeConfigs[themeName] || themeConfigs.mystical;
+    const lowpass = ambientCtx.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.setValueAtTime(cfg.filterHz, now);
+    lowpass.Q.setValueAtTime(0.7, now);
+    lowpass.connect(master);
+
+    cfg.freqs.forEach((baseFreq, idx) => {
+      const osc = ambientCtx.createOscillator();
+      const padGain = ambientCtx.createGain();
+      osc.type = cfg.type;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.detune.setValueAtTime((idx - 1) * 4, now);
+
+      const perVoiceGain = 0.22 / cfg.freqs.length;
+      padGain.gain.setValueAtTime(perVoiceGain * 0.5, now);
+
+      // Slow breathing LFO per voice
+      const lfo = ambientCtx.createOscillator();
+      const lfoDepth = ambientCtx.createGain();
+      lfo.type = "sine";
+      lfo.frequency.setValueAtTime(0.06 + idx * 0.02, now);
+      lfoDepth.gain.setValueAtTime(perVoiceGain * 0.45, now);
+      lfo.connect(lfoDepth);
+      lfoDepth.connect(padGain.gain);
+
+      osc.connect(padGain);
+      padGain.connect(lowpass);
+
+      osc.start(now);
+      lfo.start(now);
+      ambientNodes.push(osc, lfo, padGain, lfoDepth);
+    });
+
+    // Subtle harmonic chime drift every few seconds
+    let step = 0;
+    ambientChordTimer = setInterval(() => {
+      if (!ambientMusicEnabled || !ambientCtx || !ambientMasterGain) return;
+      const tNow = ambientCtx.currentTime;
+      const noteFreq = cfg.freqs[step % cfg.freqs.length] * 2;
+      step += 1;
+
+      const bell = ambientCtx.createOscillator();
+      const bellGain = ambientCtx.createGain();
+      bell.type = "sine";
+      bell.frequency.setValueAtTime(noteFreq, tNow);
+
+      bellGain.gain.setValueAtTime(0.0001, tNow);
+      bellGain.gain.linearRampToValueAtTime(0.08, tNow + 0.6);
+      bellGain.gain.exponentialRampToValueAtTime(0.0001, tNow + 3.2);
+
+      bell.connect(bellGain);
+      bellGain.connect(lowpass);
+      bell.start(tNow);
+      bell.stop(tNow + 3.3);
+    }, cfg.pulseMs);
+  } catch {
+    // Ignore audio context errors if blocked
+  }
+}
+
+function updateAmbientButtonUI() {
+  ambientMusicBtn.textContent = ambientMusicEnabled ? "ON" : "OFF";
+  ambientMusicBtn.setAttribute("aria-pressed", String(ambientMusicEnabled));
+}
+
+function toggleAmbientMusic() {
+  ambientMusicEnabled = !ambientMusicEnabled;
+  try {
+    localStorage.setItem(AMBIENT_KEY, String(ambientMusicEnabled));
+  } catch {
+    // Ignore storage errors
+  }
+  updateAmbientButtonUI();
+  if (ambientMusicEnabled) {
+    startAmbientSoundscape(document.documentElement.getAttribute("data-theme") || DEFAULT_THEME);
+  } else {
+    stopAmbientSoundscape();
+  }
+}
+
+function loadAmbientSetting() {
+  try {
+    return localStorage.getItem(AMBIENT_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
 function applyTheme(themeValue) {
   const valid = themeOptions.some((o) => o.dataset.value === themeValue) ? themeValue : DEFAULT_THEME;
   document.documentElement.setAttribute("data-theme", valid);
@@ -266,6 +415,9 @@ function applyTheme(themeValue) {
   } catch {
     // Ignore storage errors
   }
+  if (ambientMusicEnabled) {
+    startAmbientSoundscape(valid);
+  }
 }
 
 function loadTheme() {
@@ -274,6 +426,33 @@ function loadTheme() {
   } catch {
     return DEFAULT_THEME;
   }
+}
+
+function loadCustomTimes() {
+  try {
+    const raw = localStorage.getItem(TIMES_KEY);
+    if (!raw) return { workMin: 25, breakMin: 5 };
+    const parsed = JSON.parse(raw);
+    return {
+      workMin: Math.max(1, Math.min(180, Number(parsed.workMin) || 25)),
+      breakMin: Math.max(1, Math.min(90, Number(parsed.breakMin) || 5)),
+    };
+  } catch {
+    return { workMin: 25, breakMin: 5 };
+  }
+}
+
+function saveCustomTimes() {
+  try {
+    localStorage.setItem(TIMES_KEY, JSON.stringify(customTimes));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function syncCustomTimeInputs() {
+  workMinutesInput.value = String(customTimes.workMin);
+  breakMinutesInput.value = String(customTimes.breakMin);
 }
 
 function loadHistory() {
@@ -374,7 +553,7 @@ function updateClock() {
   clockReadout.textContent = nowStr;
   if (displayView === "clock") {
     timerDisplay.textContent = nowStr;
-    document.title = `${nowStr} — CLOCK | AMPomodoro`;
+    document.title = `${nowStr} - AMPomodoro`;
   }
 }
 
@@ -457,15 +636,16 @@ function switchToClockView() {
 }
 
 function render() {
+  const durations = getDurations();
   appShell.classList.toggle("is-clock-view", displayView === "clock");
   appShell.classList.toggle("is-stopwatch-view", displayView === "stopwatch");
 
   if (displayView === "clock") {
     const nowStr = formatClockHMS(new Date());
     timerDisplay.textContent = nowStr;
-    document.title = `${nowStr} — CLOCK | AMPomodoro`;
+    document.title = `${nowStr} - AMPomodoro`;
     appShell.classList.remove("is-running");
-    statusLabel.textContent = "CLOCK · TAP FOR TIMER";
+    statusLabel.textContent = "CLOCK · HOLD FOR TIMER";
     startPauseBtn.textContent = "START";
     startPauseBtn.classList.remove("is-active");
     completedCount.textContent = String(completedPomodoros);
@@ -475,20 +655,20 @@ function render() {
   if (displayView === "stopwatch") {
     const swFormatted = formatSeconds(stopwatchSeconds);
     timerDisplay.textContent = swFormatted;
-    document.title = `${swFormatted} — STOPWATCH | AMPomodoro`;
+    document.title = `${swFormatted} - AMPomodoro`;
     progressFill.style.width = "100%";
     appShell.classList.toggle("is-running", isRunning);
-    statusLabel.textContent = isRunning ? "STOPWATCH · TAP FOR TIMER" : "STOPWATCH PAUSED";
+    statusLabel.textContent = isRunning ? "STOPWATCH · 2X FOR TIMER" : "STOPWATCH PAUSED";
     startPauseBtn.textContent = isRunning ? "PAUSE" : "START";
     startPauseBtn.classList.toggle("is-active", isRunning);
     completedCount.textContent = String(completedPomodoros);
     return;
   }
 
-  const total = DURATIONS[currentMode];
+  const total = durations[currentMode];
   const formatted = formatSeconds(remainingSeconds);
   timerDisplay.textContent = formatted;
-  document.title = `${formatted} — ${MODE_LABELS[currentMode]} | AMPomodoro`;
+  document.title = `${formatted} - AMPomodoro`;
 
   const pct = Math.max(0, Math.min(100, (remainingSeconds / total) * 100));
   progressFill.style.width = `${pct}%`;
@@ -560,16 +740,36 @@ function setMode(mode) {
   pauseActiveLoop();
   displayView = "timer";
   currentMode = mode;
-  remainingSeconds = DURATIONS[mode];
+  remainingSeconds = getDurations()[mode];
   render();
 }
+
+function applyCustomTimeChanges() {
+  const wVal = Math.max(1, Math.min(180, parseInt(workMinutesInput.value, 10) || 25));
+  const bVal = Math.max(1, Math.min(90, parseInt(breakMinutesInput.value, 10) || 5));
+  customTimes = { workMin: wVal, breakMin: bVal };
+  saveCustomTimes();
+  syncCustomTimeInputs();
+
+  pauseActiveLoop();
+  displayView = "timer";
+  remainingSeconds = getDurations()[currentMode];
+  render();
+}
+
+workMinutesInput.addEventListener("change", applyCustomTimeChanges);
+breakMinutesInput.addEventListener("change", applyCustomTimeChanges);
 
 function beginHoldTimer() {
   holdTriggered = false;
   clearTimeout(holdTimeoutId);
   holdTimeoutId = setTimeout(() => {
     holdTriggered = true;
-    switchToClockView();
+    if (displayView === "clock") {
+      switchToTimerView();
+    } else {
+      switchToClockView();
+    }
   }, 450);
 }
 
@@ -600,9 +800,14 @@ timerTapArea.addEventListener("click", () => {
     return;
   }
 
-  if (displayView === "clock" || displayView === "stopwatch") {
-    pauseActiveLoop();
-    switchToTimerView();
+  // Single tap on clock stays on clock (long press returns to timer)
+  if (displayView === "clock") {
+    return;
+  }
+
+  // Single tap on stopwatch starts/pauses stopwatch (double tap returns to timer)
+  if (displayView === "stopwatch") {
+    toggleTimer();
     return;
   }
 
@@ -671,7 +876,7 @@ resetBtn.addEventListener("click", () => {
     stopwatchSeconds = 0;
   } else {
     displayView = "timer";
-    remainingSeconds = DURATIONS[currentMode];
+    remainingSeconds = getDurations()[currentMode];
   }
   render();
 });
@@ -695,6 +900,8 @@ soundToggleBtn.addEventListener("click", () => {
   soundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
 });
 
+ambientMusicBtn.addEventListener("click", toggleAmbientMusic);
+
 document.addEventListener("keydown", (event) => {
   if (event.code === "Escape") {
     if (themeDropdown.classList.contains("is-open")) {
@@ -703,6 +910,8 @@ document.addEventListener("keydown", (event) => {
       setDrawer(false);
     }
   } else if (event.code === "Space") {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === "INPUT") return;
     event.preventDefault();
     toggleTimer();
   }
@@ -710,6 +919,8 @@ document.addEventListener("keydown", (event) => {
 
 window.addEventListener("resize", resizeCanvases);
 resizeCanvases();
+syncCustomTimeInputs();
+updateAmbientButtonUI();
 applyTheme(loadTheme());
 if (!sceneAnimId) {
   sceneAnimId = requestAnimationFrame(animateThemeScene);

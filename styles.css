@@ -540,9 +540,15 @@ body {
   backface-visibility: hidden;
   transform: translateZ(0);
   transition:
+    font-size 280ms var(--ease-fluid),
     color 420ms var(--ease-fluid),
     -webkit-text-stroke-color 420ms var(--ease-fluid),
     text-shadow 420ms var(--ease-fluid);
+}
+
+.app-shell.is-clock-view .timer-display {
+  font-size: clamp(2.8rem, 9.5vw, 7.6rem);
+  letter-spacing: -0.02em;
 }
 
 .timer-button:hover .timer-display,
@@ -697,7 +703,6 @@ body {
   gap: 16px;
 }
 
-/* Desktop wide two-column layout with no scrolling */
 @media (min-width: 900px) {
   .details-drawer {
     top: 78px;
@@ -709,7 +714,7 @@ body {
   .drawer-inner {
     display: grid;
     grid-template-columns: 0.92fr 1.18fr;
-    gap: 18px 34px;
+    gap: 16px 34px;
     padding: 4px 8px 8px;
   }
 
@@ -719,7 +724,7 @@ body {
   }
 
   .drawer-col {
-    gap: 14px;
+    gap: 13px;
   }
 }
 
@@ -775,24 +780,49 @@ body {
 .mode-group {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
-.mode-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
+.custom-times-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.mode-caption {
+.time-adjust-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-popover);
+  transition: border-color 240ms var(--ease-fluid);
+}
+
+.time-adjust-box:hover {
+  border-color: var(--border-strong);
+}
+
+.time-input {
+  width: 58px;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 4px 6px;
+  color: var(--text-primary);
   font-family: "JetBrains Mono", monospace;
-  font-size: 0.54rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.time-input:focus {
+  border-color: var(--accent);
 }
 
 .action-row {
@@ -810,7 +840,7 @@ body {
   cursor: pointer;
   font-family: "Syne", sans-serif;
   font-weight: 800;
-  font-size: clamp(0.86rem, 1.5vw, 1.04rem);
+  font-size: clamp(0.88rem, 1.55vw, 1.06rem);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: transparent;
@@ -1040,7 +1070,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 11px 2px;
+  padding: 10px 2px;
   border-bottom: 1px solid var(--border-subtle);
   transition: background-color 260ms var(--ease-fluid), padding-left 280ms var(--ease-fluid);
 }

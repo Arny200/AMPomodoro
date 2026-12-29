@@ -77,22 +77,15 @@
               d="M110,760 C340,560 560,670 810,455 C1045,255 1255,310 1490,145"
               fill="none" stroke="url(#f1ApexGrad)" stroke-width="2.6" stroke-dasharray="28 14" stroke-linecap="round" />
 
-        <!-- Red neon F1 car outline (side-profile silhouette) -->
         <g class="f1-neon-car" transform="translate(1060, 625) rotate(-8)" filter="url(#redNeonGlow)">
-          <!-- Rear wing & endplate -->
           <path d="M-155,-14 L-128,-14 L-118,16 L-150,16 Z" fill="none" stroke="#ff3b4e" stroke-width="2.2" />
           <line x1="-152" y1="-22" x2="-122" y2="-22" stroke="#ff6b78" stroke-width="2.4" stroke-linecap="round" />
-          <!-- Chassis, sidepod, airbox & nose cone -->
           <path d="M-126,12 L-82,-4 L-38,-14 L6,-12 L34,-26 L44,-11 L95,-4 L158,4 L156,11 L86,10 L36,14 L-45,15 L-124,15 Z"
                 fill="none" stroke="#ff3b4e" stroke-width="2.4" stroke-linejoin="round" />
-          <!-- Halo -->
           <path d="M6,-12 C18,-20 34,-19 42,-11" fill="none" stroke="#ff8590" stroke-width="2" stroke-linecap="round" />
-          <!-- Front wing -->
           <path d="M126,11 L166,14 L162,19 L120,16" fill="none" stroke="#ff3b4e" stroke-width="2" stroke-linejoin="round" />
-          <!-- Rear wheel -->
           <circle cx="-98" cy="14" r="21" fill="rgba(7, 5, 6, 0.85)" stroke="#ff3b4e" stroke-width="2.4" />
           <circle cx="-98" cy="14" r="9" fill="none" stroke="#ff7a86" stroke-width="1.4" />
-          <!-- Front wheel -->
           <circle cx="102" cy="15" r="19" fill="rgba(7, 5, 6, 0.85)" stroke="#ff3b4e" stroke-width="2.4" />
           <circle cx="102" cy="15" r="8" fill="none" stroke="#ff7a86" stroke-width="1.4" />
         </g>
@@ -127,7 +120,6 @@
           <circle class="beacon-pulse" cx="0" cy="0" r="18" fill="none" stroke="#7dd3fc" stroke-width="1.2" opacity="0.55" />
         </g>
 
-        <!-- Primary blue neon swept-wing airplane outline -->
         <g class="plane-neon-main" transform="translate(1190, 275) rotate(-19)" filter="url(#blueNeonGlow)">
           <path d="M-92,0 L26,-7 L84,-44 L98,-44 L70,-6 L112,0 L70,6 L98,44 L84,44 L26,7 L-92,0 Z"
                 fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round" />
@@ -135,7 +127,6 @@
                 fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linejoin="round" />
         </g>
 
-        <!-- Secondary smaller blue neon airplane outline -->
         <g class="plane-neon-alt" transform="translate(275, 655) rotate(-22)" filter="url(#blueNeonGlow)">
           <path d="M-54,0 L14,-4 L48,-26 L56,-26 L40,-4 L65,0 L40,4 L56,26 L48,26 L14,4 L-54,0 Z"
                 fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" />
@@ -164,8 +155,8 @@
       <button
         class="timer-button"
         id="timerTapArea"
-        aria-label="Timer display: double-tap for stopwatch, hold for clock, single tap from stopwatch or clock to return to timer"
-        title="Double-tap: Stopwatch · Hold: Clock · Single-tap (in stopwatch/clock): Timer"
+        aria-label="Timer display"
+        title="Double-tap: Stopwatch · Hold: Clock"
       >
         <span class="timer-display" id="timerDisplay">25:00</span>
       </button>
@@ -198,18 +189,20 @@
 
         <div class="drawer-col drawer-col-left">
           <div class="mode-group" role="tablist" aria-label="Pomodoro modes">
-            <div class="mode-item">
-              <span class="mode-caption">DEEP WORK</span>
-              <button class="display-btn mode-btn is-active" data-mode="focus" role="tab" aria-selected="true">FOCUS</button>
-            </div>
-            <div class="mode-item">
-              <span class="mode-caption">QUICK PAUSE</span>
-              <button class="display-btn mode-btn" data-mode="shortBreak" role="tab" aria-selected="false">SHORT</button>
-            </div>
-            <div class="mode-item">
-              <span class="mode-caption">DEEP REST</span>
-              <button class="display-btn mode-btn" data-mode="longBreak" role="tab" aria-selected="false">LONG</button>
-            </div>
+            <button class="display-btn mode-btn is-active" data-mode="focus" role="tab" aria-selected="true">FOCUS</button>
+            <button class="display-btn mode-btn" data-mode="shortBreak" role="tab" aria-selected="false">SHORT</button>
+            <button class="display-btn mode-btn" data-mode="longBreak" role="tab" aria-selected="false">LONG</button>
+          </div>
+
+          <div class="custom-times-row">
+            <label class="time-adjust-box">
+              <span class="stat-label">WORK (MIN)</span>
+              <input type="number" class="time-input" id="workMinutesInput" min="1" max="180" value="25" />
+            </label>
+            <label class="time-adjust-box">
+              <span class="stat-label">BREAK (MIN)</span>
+              <input type="number" class="time-input" id="breakMinutesInput" min="1" max="90" value="5" />
+            </label>
           </div>
 
           <div class="action-row">
@@ -230,6 +223,10 @@
             <div class="stat-row">
               <span class="stat-label">CHIME</span>
               <button class="ghost-pill" id="soundToggleBtn" type="button" aria-pressed="true">ENABLED</button>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">AMBIENT MUSIC</span>
+              <button class="ghost-pill" id="ambientMusicBtn" type="button" aria-pressed="false">OFF</button>
             </div>
             <div class="stat-row">
               <span class="stat-label">THEME</span>
