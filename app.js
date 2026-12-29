@@ -10,6 +10,16 @@ const MODE_LABELS = {
   longBreak: "LONG BREAK",
 };
 
+const SLOT_RANGES = [
+  "00:00–05:59",
+  "06:00–11:59",
+  "12:00–17:59",
+  "18:00–23:59",
+];
+
+const DAYS_TO_SHOW = 21;
+const STORAGE_KEY = "ampomodoro_session_matrix_v1";
+
 let currentMode = "focus";
 let remainingSeconds = DURATIONS[currentMode];
 let isRunning = false;
@@ -17,6 +27,8 @@ let completedPomodoros = 0;
 let soundEnabled = true;
 let drawerOpen = false;
 let intervalId = null;
+let logoTapTimer = null;
+let sessionHistory = loadHistory();
 
 const appShell = document.querySelector(".app-shell");
 const drawerToggleBtn = document.getElementById("drawerToggleBtn");
@@ -32,8 +44,100 @@ const resetBtn = document.getElementById("resetBtn");
 const skipBtn = document.getElementById("skipBtn");
 const completedCount = document.getElementById("completedCount");
 const soundToggleBtn = document.getElementById("soundToggleBtn");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+const habitGrid = document.getElementById("habitGrid");
+const habitReadout = document.getElementById("habitReadout");
 const clockReadout = document.getElementById("clockReadout");
 const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
+
+const themeDropdown = document.getElementById("themeDropdown");
+const themeDropdownBtn = document.getElementById("themeDropdownBtn");
+const themeDropdownMenu = document.getElementById("themeDropdownMenu");
+const themeDropdownValue = document.getElementById("themeDropdownValue");
+const themeOptions = Array.from(themeDropdownMenu.querySelectorAll(".dropdown-option"));
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveHistory() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionHistory));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getDateKey(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+  const d = String(dateObj.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getSlotIndex(hour) {
+  return Math.min(3, Math.max(0, Math.floor(hour / 6)));
+}
+
+function recordCompletedFocus(dateObj = new Date()) {
+  const key = getDateKey(dateObj);
+  const slot = getSlotIndex(dateObj.getHours());
+  if (!sessionHistory[key]) {
+    sessionHistory[key] = [0, 0, 0, 0];
+  }
+  sessionHistory[key][slot] = (sessionHistory[key][slot] || 0) + 1;
+  saveHistory();
+  renderHabitMatrix();
+}
+
+function getIntensityLevel(count) {
+  if (!count || count <= 0) return 0;
+  if (count === 1) return 1;
+  if (count <= 3) return 2;
+  return 3;
+}
+
+function renderHabitMatrix() {
+  habitGrid.innerHTML = "";
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  for (let dayOffset = -(DAYS_TO_SHOW - 1); dayOffset <= 0; dayOffset += 1) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + dayOffset);
+    const key = getDateKey(d);
+    const shortDate = d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const daySlots = sessionHistory[key] || [0, 0, 0, 0];
+
+    for (let slot = 0; slot < 4; slot += 1) {
+      const count = daySlots[slot] || 0;
+      const lvl = getIntensityLevel(count);
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = `habit-cell lvl-${lvl}`;
+      const summary = `${shortDate} · ${SLOT_RANGES[slot]} · ${count} ${count === 1 ? "SESSION" : "SESSIONS"}`;
+      cell.setAttribute("aria-label", summary);
+      cell.dataset.summary = summary;
+
+      cell.addEventListener("mouseenter", () => {
+        habitReadout.textContent = summary.toUpperCase();
+      });
+      cell.addEventListener("focus", () => {
+        habitReadout.textContent = summary.toUpperCase();
+      });
+      cell.addEventListener("click", () => {
+        habitReadout.textContent = summary.toUpperCase();
+      });
+
+      habitGrid.appendChild(cell);
+    }
+  }
+}
 
 function formatSeconds(totalSec) {
   const mins = Math.floor(totalSec / 60);
@@ -72,7 +176,26 @@ function setDrawer(open) {
   drawerToggleBtn.setAttribute("aria-expanded", String(drawerOpen));
   detailsDrawer.setAttribute("aria-hidden", String(!drawerOpen));
   drawerBackdrop.setAttribute("aria-hidden", String(!drawerOpen));
-  logoHint.textContent = drawerOpen ? "TAP TO CLOSE" : "TAP FOR DETAILS";
+  if (!drawerOpen) {
+    setDropdown(false);
+  }
+}
+
+function setDropdown(open) {
+  themeDropdown.classList.toggle("is-open", open);
+  themeDropdownBtn.setAttribute("aria-expanded", String(open));
+}
+
+async function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch {
+    // Ignore fullscreen errors if blocked by browser context
+  }
 }
 
 function render() {
@@ -110,6 +233,7 @@ function handleComplete() {
 
   if (currentMode === "focus") {
     completedPomodoros += 1;
+    recordCompletedFocus(new Date());
     const nextMode = completedPomodoros % 4 === 0 ? "longBreak" : "shortBreak";
     setMode(nextMode);
   } else {
@@ -146,8 +270,54 @@ function setMode(mode) {
   render();
 }
 
-drawerToggleBtn.addEventListener("click", () => setDrawer(!drawerOpen));
+drawerToggleBtn.addEventListener("click", () => {
+  clearTimeout(logoTapTimer);
+  logoTapTimer = setTimeout(() => {
+    setDrawer(!drawerOpen);
+  }, 210);
+});
+
+drawerToggleBtn.addEventListener("dblclick", (event) => {
+  event.preventDefault();
+  clearTimeout(logoTapTimer);
+  logoTapTimer = null;
+  toggleFullscreen();
+});
+
 drawerBackdrop.addEventListener("click", () => setDrawer(false));
+
+themeDropdownBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const isOpen = themeDropdown.classList.contains("is-open");
+  setDropdown(!isOpen);
+});
+
+themeOptions.forEach((opt) => {
+  opt.addEventListener("click", () => {
+    const val = opt.dataset.value;
+    document.documentElement.setAttribute("data-theme", val);
+    themeDropdownValue.textContent = opt.firstElementChild.textContent;
+    themeOptions.forEach((item) => {
+      const selected = item === opt;
+      item.classList.toggle("is-selected", selected);
+      item.setAttribute("aria-selected", String(selected));
+    });
+    setDropdown(false);
+  });
+});
+
+document.addEventListener("click", (event) => {
+  if (!themeDropdown.contains(event.target)) {
+    setDropdown(false);
+  }
+});
+
+clearHistoryBtn.addEventListener("click", () => {
+  sessionHistory = {};
+  saveHistory();
+  renderHabitMatrix();
+  habitReadout.textContent = "HISTORY CLEARED";
+});
 
 timerTapArea.addEventListener("click", toggleTimer);
 startPauseBtn.addEventListener("click", toggleTimer);
@@ -171,9 +341,13 @@ soundToggleBtn.addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.code === "Escape" && drawerOpen) {
-    setDrawer(false);
-  } else if (event.code === "Space" && document.activeElement.tagName !== "SELECT") {
+  if (event.code === "Escape") {
+    if (themeDropdown.classList.contains("is-open")) {
+      setDropdown(false);
+    } else if (drawerOpen) {
+      setDrawer(false);
+    }
+  } else if (event.code === "Space") {
     event.preventDefault();
     toggleTimer();
   }
@@ -181,4 +355,5 @@ document.addEventListener("keydown", (event) => {
 
 updateClock();
 setInterval(updateClock, 1000);
+renderHabitMatrix();
 render();

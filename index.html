@@ -12,17 +12,17 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top-middle interactive logo trigger -->
+    <!-- Top-middle interactive logo trigger (single tap: menu, double tap: fullscreen) -->
     <header class="topbar">
       <button
         class="logo-trigger"
         id="drawerToggleBtn"
         aria-expanded="false"
         aria-controls="detailsDrawer"
-        title="Tap to open controls &amp; details"
+        title="Tap for details · Double-tap for fullscreen"
       >
         <span class="logo-text">AMPOMODORO<span class="logo-dot">.</span></span>
-        <span class="logo-hint" id="logoHint">TAP FOR DETAILS</span>
+        <span class="logo-hint" id="logoHint">TAP · DETAILS · 2X · FULLSCREEN</span>
       </button>
     </header>
 
@@ -75,6 +75,39 @@
           <button class="display-btn" id="skipBtn">SKIP</button>
         </div>
 
+        <!-- Black & white habit-style session matrix -->
+        <section class="habit-section" aria-label="Session history matrix">
+          <div class="habit-header">
+            <div>
+              <span class="eyebrow">SESSION MATRIX · DAYS &amp; TIME SLOTS</span>
+              <div class="habit-readout" id="habitReadout">HOVER OR SELECT A SLOT</div>
+            </div>
+            <button class="ghost-pill btn-mini" id="clearHistoryBtn" type="button">CLEAR</button>
+          </div>
+
+          <div class="habit-grid-wrap">
+            <div class="slot-labels" aria-hidden="true">
+              <span>00–06</span>
+              <span>06–12</span>
+              <span>12–18</span>
+              <span>18–24</span>
+            </div>
+            <div class="habit-grid" id="habitGrid" role="grid" aria-label="Completed pomodoros across days and time slots"></div>
+          </div>
+
+          <div class="habit-footer">
+            <span class="eyebrow" id="matrixRangeLabel">LAST 21 DAYS</span>
+            <div class="legend-row" aria-hidden="true">
+              <span class="eyebrow">LESS</span>
+              <span class="legend-box lvl-0"></span>
+              <span class="legend-box lvl-1"></span>
+              <span class="legend-box lvl-2"></span>
+              <span class="legend-box lvl-3"></span>
+              <span class="eyebrow">MORE</span>
+            </div>
+          </div>
+        </section>
+
         <div class="bento-stats">
           <div class="stat-row">
             <span class="stat-label">COMPLETED</span>
@@ -90,13 +123,30 @@
           </div>
           <div class="stat-row">
             <span class="stat-label">CHIME</span>
-            <button class="ghost-pill" id="soundToggleBtn" aria-pressed="true">ENABLED</button>
+            <button class="ghost-pill" id="soundToggleBtn" type="button" aria-pressed="true">ENABLED</button>
           </div>
           <div class="stat-row">
-            <label for="themeSelect" class="stat-label">THEME</label>
-            <select id="themeSelect" class="ghost-select">
-              <option value="amoled" selected>AMOLED</option>
-            </select>
+            <span class="stat-label">THEME</span>
+            <div class="custom-dropdown" id="themeDropdown">
+              <button
+                class="dropdown-trigger"
+                id="themeDropdownBtn"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+              >
+                <span id="themeDropdownValue">AMOLED</span>
+                <svg class="dropdown-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <ul class="dropdown-menu" id="themeDropdownMenu" role="listbox" aria-label="Select theme">
+                <li class="dropdown-option is-selected" role="option" aria-selected="true" data-value="amoled">
+                  <span>AMOLED</span>
+                  <span class="option-mark">ACTIVE</span>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
